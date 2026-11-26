@@ -1618,6 +1618,8 @@
   .ord74-filtros .field{ margin:0; min-width:150px; }
   .ord74-filtros .ord74-busca{ flex:1 1 220px; }
   .ord74-atalhos{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .ord76-export{ display:flex; gap:8px; flex-wrap:wrap; }
+  .ord76-export .btn-ghost{ font-size:13px; padding:7px 12px; white-space:nowrap; }
   .ord74-atalho{ font:inherit; font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--text-dim); cursor:pointer; }
   .ord74-atalho.on{ background:var(--accent-soft); color:var(--accent); border-color:var(--accent-line); }
   .ord74-resumo{ display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:14px; }
@@ -15438,7 +15440,7 @@ function ord74ItemHtml(l, aberto){
   return h + '</div>';
 }
 function ord74Montar(box){
-  box.innerHTML = `<div class="tecnicos-head"><div><div class="tecnicos-title">Ordens de serviço</div><div class="tecnicos-date mono" style="text-transform:none;">Registro de todas as atividades · só visualização</div></div></div>
+  box.innerHTML = `<div class="tecnicos-head"><div><div class="tecnicos-title">Ordens de serviço</div><div class="tecnicos-date mono" style="text-transform:none;">Registro de todas as atividades · só visualização</div></div><div class="ord76-export"><button type="button" class="btn-ghost" id="ord76Pdf" title="Relatório em PDF das atividades do filtro">📄 Relatório (PDF)</button><button type="button" class="btn-ghost" id="ord76Xlsx" title="Planilha das atividades do filtro">📊 Planilha (Excel)</button></div></div>
     <div class="ord74-filtros">
       <div class="field"><label for="ord74Tec">Técnico</label><select id="ord74Tec"><option value="">Todos os técnicos</option></select></div>
       <div class="field"><label for="ord74De">De</label><input type="date" id="ord74De"></div>
@@ -15451,6 +15453,8 @@ function ord74Montar(box){
   const g = (id) => box.querySelector('#' + id);
   g('ord74Tec').addEventListener('change', (ev) => { ord74.tec = ev.target.value; ord74Desenhar(); });
   g('ord74Sit').addEventListener('change', (ev) => { ord74.sit = ev.target.value; ord74Desenhar(); });
+  g('ord76Pdf').addEventListener('click', (ev) => ord76Pdf(ev.currentTarget));   // Fase 76
+  g('ord76Xlsx').addEventListener('click', (ev) => ord76Excel(ev.currentTarget));
   g('ord74Busca').addEventListener('input', (ev) => { ord74.busca = ev.target.value; ord74Desenhar(); });
   ['ord74De', 'ord74Ate'].forEach(id => g(id).addEventListener('change', (ev) => { ord74[id === 'ord74De' ? 'de' : 'ate'] = ev.target.value; ord74.atalho = ''; ord74Desenhar(); }));
   g('ord74Atalhos').addEventListener('click', (ev) => { const b = ev.target.closest('[data-ord74p]'); if(!b) return; ord74.atalho = b.dataset.ord74p; const p = ord74.atalho === 'tudo' ? { de: '', ate: '' } : ord74Periodo(ord74.atalho); ord74.de = p.de; ord74.ate = p.ate; ord74Desenhar(); });
@@ -15491,6 +15495,77 @@ function ord74Desenhar(){
   document.getElementById('ord74Res').innerHTML = h;
 }
 function ord74Render(){ try{ if(currentRole === 'manager') ord74Desenhar(); }catch(e){ console.error('Ordens de serviço (Fase 74):', e); } }
+// ===== Fase 76: exportar as atividades do filtro (PDF e Excel). Só leitura. =====
+const ORD76_SIT_FILTRO = { concluido: 'Concluídas', em_andamento: 'Em andamento', agendado: 'Agendadas / aguardando' };
+function ord76Br(iso){ return iso ? String(iso).split('-').reverse().join('/') : ''; }
+function ord76PeriodoTxt(f){ return f.de && f.ate ? (f.de === f.ate ? ord76Br(f.de) : ord76Br(f.de) + ' a ' + ord76Br(f.ate)) : f.de ? 'desde ' + ord76Br(f.de) : f.ate ? 'até ' + ord76Br(f.ate) : 'Todo o período'; }
+function ord76SitTxt(l){ return l.s.status === 'aguardando' && !l.tecs.length ? 'Aguardando técnico' : ORD74_SIT[l.sit][0]; }
+function ord76Hor(x){ return x.checkIn ? x.checkIn + (x.checkOut ? ' – ' + x.checkOut : '') : ''; }
+function ord76Marcas(s){ return [s.retornoDeId || (Array.isArray(s.historicoVisitas) && s.historicoVisitas.length) ? 'Retorno' : '', s.internoTipo ? 'Oficina' : '', s.lembreteEm ? 'Lembrete' : ''].filter(Boolean).join(', '); }
+// Linha "plana" de cada atividade (dupla antiga: horários de cada técnico, observações juntas)
+function ord76Linha(l){
+  const s = l.s, par = l.regs.length > 1;
+  const porTec = (campo) => l.regs.map(x => (getServiceTechnicians(x).join(' e ') || 'Técnico') + ': ' + (x[campo] || '—')).join(' · ');
+  return { data: ord76Br(s.date), dia: ord74DiaRotulo(s.date).split(',')[0], cliente: s.client || '(sem cliente)', endereco: s.address || '', servico: s.description || '',
+    tecnicos: l.tecs.join(' e ') || 'Sem técnico', inicio: par ? porTec('checkIn') : (s.checkIn || ''), fim: par ? porTec('checkOut') : (s.checkOut || ''),
+    horario: par ? l.regs.map(x => (getServiceTechnicians(x).join(' e ') || 'Técnico') + ' ' + (ord76Hor(x) || 'sem início')).join('\n') : ord76Hor(s),
+    tempo: l.min ? ord74Tempo(l.min) : '', min: l.min || 0, situacao: ord76SitTxt(l), os: s.numeroOS ? String(s.numeroOS) : '', marcas: ord76Marcas(s),
+    obs: l.regs.map(x => String(x.observations || '').trim()).filter(Boolean).join('\n\n') };
+}
+function ord76Dados(){
+  const f = { tec: ord74.tec, de: ord74.de, ate: ord74.ate, sit: ord74.sit, busca: ord74.busca };
+  const lista = ord74Filtrar(ord74Linhas(services), f), r = ord74Resumo(lista);
+  const filtro = [['Técnico', f.tec || 'Todos os técnicos'], ['Período', ord76PeriodoTxt(f)]];
+  if(f.sit) filtro.push(['Situação', ORD76_SIT_FILTRO[f.sit] || f.sit]);
+  if(String(f.busca || '').trim()) filtro.push(['Busca', String(f.busca).trim()]);
+  return { f, lista, r, linhas: lista.map(ord76Linha), filtro, periodo: ord76PeriodoTxt(f) };
+}
+function ord76NomeArquivo(D, ext){
+  const lim = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return 'Ordens-de-servico-' + (lim(D.f.tec) || 'todos') + (D.f.de || D.f.ate ? '-' + (D.f.de || 'inicio') + '-a-' + (D.f.ate || 'hoje') : '-todo-periodo') + '.' + ext;
+}
+function ord76PdfDados(D){
+  const r = D.r;
+  const resumo = D.filtro.concat([['Atividades', String(r.total)], ['Concluídas', String(r.concluido)], ['Em andamento', String(r.em_andamento)], ['Agendadas / aguardando', String(r.agendado)], ['Tempo em campo (concluídas)', ord74Tempo(r.min)]]);
+  const secoes = [{ titulo: 'Filtro e resumo', linhas: resumo }];
+  if(!D.f.tec && r.tecs.length) secoes.push({ titulo: 'Por técnico', tabela: { cab: ['Técnico', 'Atividades', 'Concluídas', 'Tempo em campo'], num: [1, 2, 3], linhas: r.tecs.map(p => [p.nome, String(p.total), String(p.concluido), ord74Tempo(p.min)]) } });
+  secoes.push({ titulo: 'Atividades — ' + r.total, tabela: { cab: ['Cliente / serviço', 'Data', 'Técnico(s)', 'Horário', 'Situação'],
+    linhas: D.linhas.map(x => [x.cliente + (x.servico ? '\n' + x.servico : '') + (x.os ? '\nOS nº ' + x.os : '') + (x.marcas ? '\n' + x.marcas : ''), x.data + '\n' + x.dia, x.tecnicos, (x.horario || '—') + (x.tempo ? '\n' + x.tempo : ''), x.situacao]) } });
+  return { titulo: 'Ordens de serviço', cabecalho: 'Ordens de serviço' + (D.f.tec ? ' · ' + D.f.tec : ''), periodo: D.periodo + (D.f.tec ? ' · ' + D.f.tec : ''), geradoEm: new Date().toLocaleString('pt-BR'), secoes };
+}
+function ord76Planilha(D){
+  const at = [['Data', 'Dia', 'Cliente', 'Endereço', 'O que fazer', 'Técnico(s)', 'Início', 'Fim', 'Tempo', 'Minutos', 'Situação', 'Nº da OS', 'Marcas', 'Observação']]
+    .concat(D.linhas.map(x => [x.data, x.dia, x.cliente, x.endereco, x.servico, x.tecnicos, x.inicio, x.fim, x.tempo, x.min, x.situacao, x.os, x.marcas, x.obs]));
+  const tec = [['Técnico', 'Atividades', 'Concluídas', 'Tempo em campo', 'Minutos']].concat(D.r.tecs.map(p => [p.nome, p.total, p.concluido, ord74Tempo(p.min), p.min]));
+  const filtro = [['Filtro', '']].concat(D.filtro, [['Atividades', D.r.total], ['Concluídas', D.r.concluido], ['Em andamento', D.r.em_andamento], ['Agendadas / aguardando', D.r.agendado], ['Tempo em campo (concluídas)', ord74Tempo(D.r.min)], ['Gerado em', new Date().toLocaleString('pt-BR')]]);
+  return { at, tec, filtro };
+}
+function ord76Vazio(D){ if(D.lista.length) return false; try{ avisoNaoBloqueante('Nenhuma atividade com estes filtros: nada para exportar.', 5000); }catch(e){ alert('Nenhuma atividade com estes filtros: nada para exportar.'); } return true; }
+async function ord76Pdf(btn){
+  const D = ord76Dados(); if(ord76Vazio(D)) return;
+  if(!window.PREV_API || !PREV_API.gerarPdfEstatisticas){ alert('O gerador de PDF não está disponível agora.'); return; }
+  const rot = btn ? btn.textContent : ''; if(btn){ btn.disabled = true; btn.textContent = 'Gerando PDF…'; }
+  try{
+    const blob = await PREV_API.gerarPdfEstatisticas(ord76PdfDados(D)), nome = ord76NomeArquivo(D, 'pdf');
+    if(window.PASTA_PDF && PASTA_PDF.ok === true) PASTA_PDF.salvar(blob, nome, { tipo: 'Ordens de serviço', cliente: D.f.tec || 'Todos os técnicos' });
+    else { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = nome; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { try{ a.remove(); URL.revokeObjectURL(url); }catch(e){} }, 5000); }
+  }catch(e){ console.error('Ordens de serviço: PDF', e); alert('Não foi possível gerar o PDF: ' + (e && e.message || e)); }
+  finally{ if(btn){ btn.disabled = false; btn.textContent = rot; } }
+}
+async function ord76Excel(btn){
+  const D = ord76Dados(); if(ord76Vazio(D)) return;
+  const rot = btn ? btn.textContent : ''; if(btn){ btn.disabled = true; btn.textContent = 'Gerando…'; }
+  try{
+    await ensureXlsxLib();
+    const P = ord76Planilha(D), wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(P.at); ws['!cols'] = [10, 14, 30, 34, 40, 22, 12, 12, 9, 9, 18, 10, 16, 50].map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Atividades');
+    const wt = XLSX.utils.aoa_to_sheet(P.tec); wt['!cols'] = [24, 12, 12, 16, 10].map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, wt, 'Por técnico');
+    const wf = XLSX.utils.aoa_to_sheet(P.filtro); wf['!cols'] = [{ wch: 28 }, { wch: 40 }]; XLSX.utils.book_append_sheet(wb, wf, 'Filtro');
+    XLSX.writeFile(wb, ord76NomeArquivo(D, 'xlsx'));
+  }catch(e){ console.error('Ordens de serviço: Excel', e); alert('Não foi possível gerar a planilha. Verifique sua internet e tente novamente.'); }
+  finally{ if(btn){ btn.disabled = false; btn.textContent = rot; } }
+}
 
 function renderAll(){
   if(currentRole === 'manager') setTimeout(varrerRetornosPendentes, 0);
@@ -19635,9 +19710,22 @@ window.PASTA_PDF = (function(){
   const suporta = () => typeof window.showDirectoryPicker === 'function' && typeof indexedDB !== 'undefined' && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const aviso = (t, ms) => { try{ avisoNaoBloqueante(t, ms || 6000); }catch(e){} };
-  function db(){ return new Promise((ok, falha) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => ok(r.result); r.onerror = () => falha(r.error); }); }
-  async function ler(){ try{ const d = await db(); return await new Promise((ok) => { const q = d.transaction(ST).objectStore(ST).get(K); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } }
-  async function guardar(h){ const d = await db(); await new Promise((ok, falha) => { const t = d.transaction(ST, 'readwrite'); if(h) t.objectStore(ST).put(h, K); else t.objectStore(ST).delete(K); t.oncomplete = () => ok(); t.onerror = () => falha(t.error); }); }
+  // Fase 75: nenhum passo pode esperar para sempre (antes, um salvamento preso travava a fila e nenhum PDF saía, sem aviso).
+  const prazo = (p, ms, msg) => { let tm; return Promise.race([p, new Promise((_, falha) => { tm = setTimeout(() => falha(new Error(msg || 'não respondeu')), ms); })]).finally(() => clearTimeout(tm)); };
+  function db(){
+    return prazo(new Promise((ok, falha) => {
+      const abrir = (v) => {
+        const r = v ? indexedDB.open(DB, v) : indexedDB.open(DB);
+        r.onupgradeneeded = () => { if(!r.result.objectStoreNames.contains(ST)) r.result.createObjectStore(ST); };
+        r.onsuccess = () => { const d = r.result; d.onversionchange = () => { try{ d.close(); }catch(e){} };
+          if(d.objectStoreNames.contains(ST)) ok(d); else { const v2 = d.version + 1; d.close(); abrir(v2); } };   // banco sem o armazenamento (Fase 75)
+        r.onerror = () => falha(r.error); r.onblocked = () => falha(new Error('banco da pasta bloqueado'));
+      };
+      abrir(0);
+    }), 5000, 'banco da pasta não respondeu');
+  }
+  async function ler(){ try{ const d = await db(); try{ return await prazo(new Promise((ok) => { const q = d.transaction(ST).objectStore(ST).get(K); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }), 5000, 'banco da pasta não respondeu'); } finally { try{ d.close(); }catch(e){} } }catch(e){ console.warn('pasta dos relatórios: leitura', e); return null; } }
+  async function guardar(h){ const d = await db(); try{ await prazo(new Promise((ok, falha) => { const t = d.transaction(ST, 'readwrite'); if(h) t.objectStore(ST).put(h, K); else t.objectStore(ST).delete(K); t.oncomplete = () => ok(); t.onerror = () => falha(t.error); }), 5000, 'banco da pasta não respondeu'); } finally { try{ d.close(); }catch(e){} } }
   const desligado = () => { try{ return localStorage.getItem(OFF) === '1'; }catch(e){ return false; } };
   const desligar = (v) => { try{ if(v) localStorage.setItem(OFF, '1'); else localStorage.removeItem(OFF); }catch(e){} };
   let recusouAgora = false;                 // "Baixar normal" com a pasta já escolhida: não pergunta de novo até recarregar o app
@@ -19659,7 +19747,7 @@ window.PASTA_PDF = (function(){
   function perguntar(h){
     return new Promise((fim) => {
       let ov = document.getElementById('pastaPdfOverlay'); if(ov) ov.remove();
-      ov = document.createElement('div'); ov.className = 'overlay open'; ov.id = 'pastaPdfOverlay';
+      ov = document.createElement('div'); ov.className = 'overlay open'; ov.id = 'pastaPdfOverlay'; ov.style.zIndex = '10050';   // Fase 75: sempre por cima
       ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pastaPdfTitulo" style="max-width:540px;"><h3 id="pastaPdfTitulo">${h ? 'Salvar na pasta dos relatórios' : 'Onde salvar os relatórios?'}</h3>
         <p style="margin:0 0 8px; font-size:13.5px;">${h ? `O PDF vai para a pasta <b>${esc(h.name)}</b>, separado por tipo e cliente. O navegador vai pedir licença para o app gravar nela: escolha <b>Permitir sempre</b> (quando aparecer) para não perguntar de novo.` : 'Escolha uma pasta deste computador (pode ser do OneDrive ou do Google Drive). O app guarda cada PDF dentro dela, separado por <b>tipo</b> e <b>cliente</b>.'}</p>
         <p style="margin:0 0 10px; font-size:12.5px; color:var(--text-dim);">Exemplo: ${esc(h ? h.name : 'Relatórios Equiper')} › Manutenções preventivas › Nome do cliente › arquivo.pdf</p>
@@ -19667,7 +19755,7 @@ window.PASTA_PDF = (function(){
         <div class="field-error" id="pastaPdfErro"></div>
         <div class="modal-actions" style="flex-wrap:wrap;">${h ? '<button type="button" class="btn-ghost" id="pastaPdfOutra">Escolher outra pasta</button>' : ''}<span style="flex:1"></span><button type="button" class="btn-ghost" id="pastaPdfNormal">Baixar normal</button><button type="button" class="btn-primary" id="pastaPdfOk">${h ? 'Permitir e salvar' : 'Escolher pasta'}</button></div></div>`;
       document.body.appendChild(ov);
-      const sair = (v) => { ov.remove(); fim(v); };
+      const sair = (v) => { if(pendente && pendente.ov === ov) pendente = null; ov.remove(); fim(v); }; pendente = { ov, sair };   // Fase 75
       const tratar = (p) => p.then((x) => sair(x || null)).catch((e) => { if(e && e.name === 'AbortError') return; ov.querySelector('#pastaPdfErro').textContent = 'Não deu para usar essa pasta (' + (e && e.message || e) + '). Escolha outra ou baixe normal.'; });
       ov.querySelector('#pastaPdfOk').onclick = () => tratar(h ? h.requestPermission({ mode: 'readwrite' }).then(st => st === 'granted' ? h : Promise.reject(new Error('o navegador não deu licença para gravar'))) : escolherPasta());
       const outra = ov.querySelector('#pastaPdfOutra'); if(outra) outra.onclick = () => tratar(escolherPasta());
@@ -19678,16 +19766,23 @@ window.PASTA_PDF = (function(){
   async function salvarAgora(blob, nome, o){
     if(!o || !o.tipo || !suporta()){ baixarNormal(blob, nome); return 'baixado'; }
     try{
-      let h = await ler(); let ok = false; try{ ok = !!h && (await h.queryPermission({ mode: 'readwrite' })) === 'granted'; }catch(e){}
+      let h = await ler(); let ok = false; try{ ok = !!h && (await prazo(h.queryPermission({ mode: 'readwrite' }), 5000, 'licença da pasta não respondeu')) === 'granted'; }catch(e){ console.warn('pasta dos relatórios: licença', e); }
       if(!ok){
         if((!h && desligado()) || (h && recusouAgora)){ baixarNormal(blob, nome); return 'baixado'; }
         h = await perguntar(h); if(!h){ baixarNormal(blob, nome); return 'baixado'; }
       }
-      const onde = await gravarArquivo(h, blob, nome, o); aviso('PDF salvo em ' + onde, 7000); return 'pasta';
+      const onde = await prazo(gravarArquivo(h, blob, nome, o), 30000, 'a pasta não respondeu em 30 s'); aviso('PDF salvo em ' + onde, 7000); return 'pasta';   // Fase 75: prazo
     }catch(e){ console.error('pasta dos relatórios: não gravou', e); baixarNormal(blob, nome); aviso('Não deu para gravar na pasta dos relatórios; o PDF foi baixado normalmente.', 7000); return 'baixado'; }
   }
   let fila = Promise.resolve();              // um PDF de cada vez (nunca duas janelas abertas)
-  function salvar(blob, nome, o){ const vez = fila.then(() => salvarAgora(blob, nome, o)); fila = vez.catch(() => {}); return vez; }
+  let pendente = null;                       // Fase 75: janela "Onde salvar" aberta esperando resposta
+  function salvar(blob, nome, o){
+    if(pendente){
+      if(!pendente.ov.isConnected) pendente.sair(null);   // sumiu da página sem resposta: baixa normal e libera a fila
+      else { document.body.appendChild(pendente.ov); aviso('Escolha onde salvar o PDF anterior (janela aberta); o próximo vem em seguida.', 6000); }
+    }
+    const vez = fila.then(() => salvarAgora(blob, nome, o)); fila = vez.catch(() => {}); return vez;
+  }
   // Engrenagem do menu: "Pasta dos relatórios (este computador)"
   async function desenharConfig(){
     const box = document.getElementById('pastaPdfConfig'); if(!box) return;
