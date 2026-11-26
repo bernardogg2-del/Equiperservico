@@ -1613,6 +1613,38 @@
   }
   #osProcessedList .os-processed-row:last-child{ border-bottom:none; }
   /* Cadastros e OS — barra de busca + filtro por técnico (escopado a #tabOS). */
+  /* Fase 74: Ordens de serviço */
+  .ord74-filtros{ display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:10px; }
+  .ord74-filtros .field{ margin:0; min-width:150px; }
+  .ord74-filtros .ord74-busca{ flex:1 1 220px; }
+  .ord74-atalhos{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .ord74-atalho{ font:inherit; font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--text-dim); cursor:pointer; }
+  .ord74-atalho.on{ background:var(--accent-soft); color:var(--accent); border-color:var(--accent-line); }
+  .ord74-resumo{ display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:14px; }
+  .ord74-num{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:10px 14px; }
+  .ord74-num b{ display:block; font-size:20px; line-height:1.2; }
+  .ord74-num span{ font-size:11.5px; color:var(--text-dim); font-weight:600; }
+  .ord74-tecs{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:16px; overflow:hidden; }
+  .ord74-tecs-t{ font-size:12px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--text-dim); padding:10px 14px 6px; }
+  .ord74-tec{ display:grid; grid-template-columns:1fr auto auto auto; gap:14px; align-items:center; width:100%; text-align:left; font:inherit; font-size:13.5px; padding:8px 14px; border:0; border-top:1px solid var(--line); background:none; color:inherit; cursor:pointer; }
+  .ord74-tec:hover{ background:var(--panel-2); }
+  .ord74-tec .q{ font-variant-numeric:tabular-nums; color:var(--text-dim); font-size:12.5px; white-space:nowrap; }
+  .ord74-dia{ font-size:12.5px; font-weight:800; color:var(--text-dim); margin:18px 2px 6px; }
+  .ord74-it{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:6px; }
+  .ord74-lin{ display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left; font:inherit; padding:10px 14px; border:0; background:none; color:inherit; cursor:pointer; }
+  .ord74-lin .c{ flex:1; min-width:0; }
+  .ord74-lin .cli{ font-weight:700; font-size:14px; }
+  .ord74-lin .d{ font-size:12.5px; color:var(--text-dim); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ord74-lin .m{ font-size:12px; color:var(--text-dim); margin-top:3px; }
+  .ord74-lin .dir{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex:none; }
+  .ord74-lin .h{ font-size:12px; color:var(--text-dim); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .ord74-det{ border-top:1px dashed var(--line); padding:10px 14px 12px; font-size:13px; display:grid; gap:6px; }
+  .ord74-det .r{ display:grid; grid-template-columns:120px 1fr; gap:10px; }
+  .ord74-det .r > span:first-child{ color:var(--text-dim); font-weight:600; }
+  .ord74-det .obs{ white-space:pre-wrap; }
+  .ord74-vazio{ text-align:center; color:var(--text-dim); padding:28px 10px; }
+  .ord74-nota{ font-size:12px; color:var(--text-dim); margin:10px 2px; }
+  @media (max-width:640px){ .ord74-filtros .field{ min-width:calc(50% - 6px); flex:1 1 calc(50% - 6px); } .ord74-det .r{ grid-template-columns:1fr; gap:0; } .ord74-tec{ grid-template-columns:1fr auto auto; } .ord74-tec .q.t{ display:none; } }
   .os-filtros{ display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom: 16px; }
   .os-filtros .field{ margin-bottom:0; }
   .os-filtros .os-filtro-busca{ flex: 1 1 280px; min-width: 200px; }
@@ -3840,6 +3872,7 @@
       <button type="button" class="sidebar-nav-btn" id="sidebarBtnOficinaGestor"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.3-.7-.7-2.3 2.5-2.5z"/></svg><span>Oficina</span></button>
       <button type="button" class="sidebar-nav-btn" id="sidebarBtnTecnicos"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg><span>Enviar agenda</span></button>
       <button type="button" class="sidebar-nav-btn" id="sidebarBtnOS"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6a1 1 0 0 1 1 1v1h1a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1V3a1 1 0 0 1 1-1z"/><path d="M9 11h6M9 15h6M9 7h6"/></svg><span>Cadastros e OS</span><span class="os-badge" id="osBadgeSidebar" style="display:none;"></span></button>
+      <button type="button" class="sidebar-nav-btn" id="sidebarBtnOrdens"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/><circle cx="17.5" cy="17.5" r="0"/></svg><span>Ordens de serviço</span></button>   <!-- Fase 74 -->
       <button type="button" class="sidebar-nav-btn" id="sidebarBtnClientes"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Clientes</span></button>
       <button type="button" class="sidebar-nav-btn" id="sidebarBtnAcessos"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.5 12.5 20 3M20 3h-4M20 3v4"/></svg><span>Acessos</span></button>
       <button type="button" class="sidebar-nav-btn" id="sidebarBtnPainel"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg><span>Estatísticas</span></button>
@@ -3913,6 +3946,10 @@
       <svg class="bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6a1 1 0 0 1 1 1v1h1a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1V3a1 1 0 0 1 1-1z"/><path d="M9 11h6M9 15h6M9 7h6"/></svg>
       <span>Cadastros</span>
       <span class="os-badge bottom-nav-badge" id="osBadgeBottomNav" style="display:none;"></span>
+    </button>
+    <button type="button" class="bottom-nav-sheet-item" id="bottomNavBtnOrdens">   <!-- Fase 74 -->
+      <svg class="bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/><circle cx="17.5" cy="17.5" r="0"/></svg>
+      <span>Ordens de serviço</span>
     </button>
     <button type="button" class="bottom-nav-sheet-item" id="bottomNavBtnClientes">
       <svg class="bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -4426,6 +4463,7 @@
   <!-- O conteúdo do Estoque (#estoqueView) é REALOCADO pra dentro daqui quando o Gestor navega
        até ele (mesmo elemento, sem duplicar HTML/JS/IDs) — veja openEstoqueGestorTab(). Volta a
        viver no nível do body quando Técnico/Oficina abrem a própria tela cheia (openEstoque()). -->
+  <div id="tabOrdens" style="display:none;"></div>   <!-- Fase 74: Ordens de serviço (registro de todas as atividades) -->
   <div id="tabEstoque" style="display:none;"></div>
   <div id="tabObras" style="display:none;"></div>
   <div id="tabOrcamentos" style="display:none;"></div>
@@ -14823,6 +14861,7 @@ function switchTab(tab){
   document.getElementById('tabTecnicos').style.display = tab === 'tecnicos' ? '' : 'none';
   document.getElementById('tabManutencoes').style.display = tab === 'manutencoes' ? '' : 'none';
   document.getElementById('tabOS').style.display = tab === 'os' ? '' : 'none';
+  document.getElementById('tabOrdens').style.display = tab === 'ordens' ? '' : 'none';   // Fase 74
   document.getElementById('tabClientes').style.display = tab === 'clientes' ? '' : 'none';
   document.getElementById('tabAcessos').style.display = tab === 'acessos' ? '' : 'none';
   document.getElementById('tabPainel').style.display = tab === 'painel' ? '' : 'none';
@@ -14845,6 +14884,7 @@ function switchTab(tab){
   document.getElementById('sidebarBtnTecnicos').classList.toggle('active', tab === 'tecnicos');
   document.getElementById('sidebarBtnManutencoes').classList.toggle('active', tab === 'manutencoes');
   document.getElementById('sidebarBtnOS').classList.toggle('active', tab === 'os');
+  document.getElementById('sidebarBtnOrdens').classList.toggle('active', tab === 'ordens');   // Fase 74
   document.getElementById('sidebarBtnClientes').classList.toggle('active', tab === 'clientes');
   document.getElementById('sidebarBtnAcessos').classList.toggle('active', tab === 'acessos');
   document.getElementById('sidebarBtnPainel').classList.toggle('active', tab === 'painel');
@@ -14856,10 +14896,11 @@ function switchTab(tab){
   document.getElementById('sidebarBtnPAlex').classList.toggle('active', tab === 'palex');
   // Navegação inferior (mobile): 4 destinos primários + "Mais" (fica ativo quando o destino
   // atual é um dos 3 que moram dentro da folha "Mais": Enviar agenda, Clientes, Acessos).
-  const maisAtivo = tab === 'os' || tab === 'clientes' || tab === 'acessos' || tab === 'oficinagestor' || tab === 'estoque' || tab === 'obras' || tab === 'orcamentos' || tab === 'pgestor' || tab === 'palex';
+  const maisAtivo = tab === 'os' || tab === 'ordens' || tab === 'clientes' || tab === 'acessos' || tab === 'oficinagestor' || tab === 'estoque' || tab === 'obras' || tab === 'orcamentos' || tab === 'pgestor' || tab === 'palex';
   document.getElementById('bottomNavBtnAgenda').classList.toggle('active', tab === 'agenda');
   document.getElementById('bottomNavBtnManutencoes').classList.toggle('active', tab === 'manutencoes');
   document.getElementById('bottomNavBtnOS').classList.toggle('active', tab === 'os');
+  document.getElementById('bottomNavBtnOrdens').classList.toggle('active', tab === 'ordens');   // Fase 74
   document.getElementById('bottomNavBtnPainel').classList.toggle('active', tab === 'painel');
   document.getElementById('bottomNavBtnMais').classList.toggle('active', maisAtivo);
   document.getElementById('bottomNavBtnTecnicos').classList.toggle('active', tab === 'tecnicos');
@@ -14872,6 +14913,7 @@ function switchTab(tab){
   document.getElementById('bottomNavBtnPGestor').classList.toggle('active', tab === 'pgestor');
   document.getElementById('bottomNavBtnPAlex').classList.toggle('active', tab === 'palex');
   if(tab === 'clientes') renderClientes();
+  if(tab === 'ordens') ord74Render();   // Fase 74
   if(tab === 'acessos'){ renderAcessosUsuariosList(); if(AUTH_FIREBASE) Promise.all([carregarVinculosAcessos(), isCurrentUserMaster() ? carregarPrivadoTodos() : Promise.resolve()]).then(() => { if(currentRole === 'manager') renderAcessosUsuariosList(); }); }   // Fase 1: situação das contas, atualizada ao abrir a aba
   if(tab === 'painel') renderPainelDeControle();
   if(tab === 'oficinagestor') renderOficinaGestorTab();
@@ -15324,6 +15366,132 @@ async function cli69CadastrarDosLembretes(){
   return criados.length;
 }
 
+// ===== Fase 74: Ordens de serviço — registro de todas as atividades, filtro por técnico e período (só visualização) =====
+const ord74 = { tec: '', de: '', ate: '', sit: '', busca: '', atalho: 'mes', aberto: {} };
+function ord74Iso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function ord74Periodo(atalho, hoje){
+  const h = hoje ? new Date(hoje + 'T12:00:00') : new Date(); const y = h.getFullYear(), m = h.getMonth();
+  if(atalho === 'hoje') return { de: ord74Iso(h), ate: ord74Iso(h) };
+  if(atalho === 'semana'){ const ini = new Date(h); ini.setDate(h.getDate() - ((h.getDay() + 6) % 7)); const fim = new Date(ini); fim.setDate(ini.getDate() + 6); return { de: ord74Iso(ini), ate: ord74Iso(fim) }; }   // segunda a domingo
+  if(atalho === 'mespassado') return { de: ord74Iso(new Date(y, m - 1, 1)), ate: ord74Iso(new Date(y, m, 0)) };
+  return { de: ord74Iso(new Date(y, m, 1)), ate: ord74Iso(new Date(y, m + 1, 0)) };   // este mês
+}
+function ord74Norm(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+function ord74Min(hhmm){ const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+function ord74Duracao(s){ const a = ord74Min(s.checkIn), b = ord74Min(s.checkOut); return s.status === 'concluido' && a !== null && b !== null && b > a ? b - a : 0; }
+function ord74Tempo(min){ if(!min) return '—'; const h = Math.floor(min / 60), m = min % 60; return h ? h + 'h' + (m ? String(m).padStart(2, '0') : '') : m + ' min'; }
+function ord74GrupoSit(st){ return st === 'concluido' ? 'concluido' : st === 'em_andamento' ? 'em_andamento' : 'agendado'; }
+// Linhas do registro: uma por atividade; dupla antiga (dois registros com o mesmo pairId) vira uma linha só, com os dois técnicos.
+function ord74Linhas(lista){
+  const porPar = {}, linhas = [];
+  (lista || []).forEach(s => {
+    if(!s || !s.date) return;
+    const tecs = getServiceTechnicians(s).filter(Boolean);
+    if(s.pairId){
+      const l = porPar[s.pairId];
+      if(l){ tecs.forEach(t => { if(l.tecs.indexOf(t) < 0) l.tecs.push(t); }); l.regs.push(s); l.min = Math.max(l.min, ord74Duracao(s));
+        if(ord74GrupoSit(s.status) !== 'concluido') l.sit = ord74GrupoSit(s.status) === 'em_andamento' || l.sit === 'em_andamento' ? 'em_andamento' : 'agendado'; return; }
+      porPar[s.pairId] = { s, regs: [s], tecs: tecs.slice(), sit: ord74GrupoSit(s.status), min: ord74Duracao(s) }; linhas.push(porPar[s.pairId]); return;
+    }
+    linhas.push({ s, regs: [s], tecs, sit: ord74GrupoSit(s.status), min: ord74Duracao(s) });
+  });
+  return linhas;
+}
+function ord74Filtrar(linhas, f){
+  const q = ord74Norm(f.busca);
+  return linhas.filter(l => {
+    const s = l.s;
+    if(f.de && s.date < f.de) return false;
+    if(f.ate && s.date > f.ate) return false;
+    if(f.tec && l.tecs.indexOf(f.tec) < 0) return false;
+    if(f.sit && l.sit !== f.sit) return false;
+    if(q && ord74Norm([s.client, s.address, s.description, s.numeroOS, s.observations].join(' ')).indexOf(q) < 0) return false;
+    return true;
+  }).sort((a, b) => b.s.date.localeCompare(a.s.date) || (ord74Min(a.s.checkIn) || 9999) - (ord74Min(b.s.checkIn) || 9999) || String(a.s.client || '').localeCompare(String(b.s.client || ''), 'pt-BR'));
+}
+function ord74Resumo(linhas){
+  const r = { total: linhas.length, concluido: 0, em_andamento: 0, agendado: 0, min: 0, porTec: {} };
+  linhas.forEach(l => {
+    r[l.sit]++; r.min += l.min;
+    l.tecs.forEach(t => { const p = r.porTec[t] = r.porTec[t] || { nome: t, total: 0, concluido: 0, min: 0 }; p.total++; if(l.sit === 'concluido') p.concluido++; p.min += l.min; });
+  });
+  r.tecs = Object.values(r.porTec).sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'));
+  return r;
+}
+const ORD74_SIT = { concluido: ['Concluída', 'green'], em_andamento: ['Em andamento', 'amber'], agendado: ['Agendada', 'blue'] };
+function ord74DiaRotulo(iso){ const d = new Date(iso + 'T12:00:00'), t = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); }
+function ord74ItemHtml(l, aberto){
+  const s = l.s, e = escapeHtml, sit = ORD74_SIT[l.sit];
+  const st = s.status === 'aguardando' && !l.tecs.length ? 'Aguardando técnico' : sit[0];
+  const marcas = [s.retornoDeId || (Array.isArray(s.historicoVisitas) && s.historicoVisitas.length) ? '↩ Retorno' : '', s.internoTipo ? '🛠️ Oficina' : '', s.lembreteEm ? '📝 Lembrete' : '', s.numeroOS ? 'OS nº ' + s.numeroOS : ''].filter(Boolean);
+  const hor = s.checkIn ? s.checkIn + (s.checkOut ? ' – ' + s.checkOut : '') : '';
+  let h = `<div class="ord74-it"><button type="button" class="ord74-lin" data-ord74="${e(String(s.id))}"><div class="c"><div class="cli">${e(s.client || '(sem cliente)')}</div>`
+    + `<div class="d">${e(s.description || '')}</div><div class="m">👷 ${e(l.tecs.join(' e ') || 'Sem técnico')}${marcas.length ? ' · ' + e(marcas.join(' · ')) : ''}</div></div>`
+    + `<div class="dir"><span class="prv-chip ${sit[1]}">${e(st)}</span>${hor ? `<span class="h">${e(hor)}${l.min ? ' · ' + e(ord74Tempo(l.min)) : ''}</span>` : ''}</div></button>`;
+  if(aberto){
+    const lin = (r, v, cls) => v ? `<div class="r"><span>${r}</span><span${cls ? ' class="' + cls + '"' : ''}>${e(v)}</span></div>` : '';
+    const obs = l.regs.map(x => String(x.observations || '').trim()).filter(Boolean).join('\n\n');
+    h += `<div class="ord74-det">${lin('Data', ord74DiaRotulo(s.date))}${lin('Técnico', l.tecs.join(' e ') || 'Sem técnico')}${lin('Endereço', s.address)}${lin('O que fazer', s.description, 'obs')}`
+      + `${lin('Observação', obs, 'obs')}${l.regs.length > 1 ? lin('Horários', l.regs.map(x => getServiceTechnicians(x).join(' e ') + ': ' + (x.checkIn ? x.checkIn + (x.checkOut ? ' – ' + x.checkOut : '') : 'sem início')).join(' · ')) : lin('Início', s.checkIn) + lin('Fim', s.checkOut)}${lin('Tempo', l.min ? ord74Tempo(l.min) : '')}${lin('Nº da OS', s.numeroOS)}${lin('Situação', st)}`
+      + `<div style="margin-top:4px;"><button type="button" class="btn-ghost" data-ord74abrir="${e(String(s.id))}">Abrir a atividade (fotos e detalhes) ›</button></div></div>`;
+  }
+  return h + '</div>';
+}
+function ord74Montar(box){
+  box.innerHTML = `<div class="tecnicos-head"><div><div class="tecnicos-title">Ordens de serviço</div><div class="tecnicos-date mono" style="text-transform:none;">Registro de todas as atividades · só visualização</div></div></div>
+    <div class="ord74-filtros">
+      <div class="field"><label for="ord74Tec">Técnico</label><select id="ord74Tec"><option value="">Todos os técnicos</option></select></div>
+      <div class="field"><label for="ord74De">De</label><input type="date" id="ord74De"></div>
+      <div class="field"><label for="ord74Ate">Até</label><input type="date" id="ord74Ate"></div>
+      <div class="field"><label for="ord74Sit">Situação</label><select id="ord74Sit"><option value="">Todas</option><option value="concluido">Concluídas</option><option value="em_andamento">Em andamento</option><option value="agendado">Agendadas / aguardando</option></select></div>
+      <div class="field ord74-busca"><label for="ord74Busca">Buscar</label><input type="text" id="ord74Busca" placeholder="Cliente, endereço, serviço ou nº da OS..." autocomplete="off"></div>
+    </div>
+    <div class="ord74-atalhos" id="ord74Atalhos">${[['hoje', 'Hoje'], ['semana', 'Esta semana'], ['mes', 'Este mês'], ['mespassado', 'Mês passado'], ['tudo', 'Todo o período']].map(a => `<button type="button" class="ord74-atalho" data-ord74p="${a[0]}">${a[1]}</button>`).join('')}</div>
+    <div id="ord74Res"></div>`;
+  const g = (id) => box.querySelector('#' + id);
+  g('ord74Tec').addEventListener('change', (ev) => { ord74.tec = ev.target.value; ord74Desenhar(); });
+  g('ord74Sit').addEventListener('change', (ev) => { ord74.sit = ev.target.value; ord74Desenhar(); });
+  g('ord74Busca').addEventListener('input', (ev) => { ord74.busca = ev.target.value; ord74Desenhar(); });
+  ['ord74De', 'ord74Ate'].forEach(id => g(id).addEventListener('change', (ev) => { ord74[id === 'ord74De' ? 'de' : 'ate'] = ev.target.value; ord74.atalho = ''; ord74Desenhar(); }));
+  g('ord74Atalhos').addEventListener('click', (ev) => { const b = ev.target.closest('[data-ord74p]'); if(!b) return; ord74.atalho = b.dataset.ord74p; const p = ord74.atalho === 'tudo' ? { de: '', ate: '' } : ord74Periodo(ord74.atalho); ord74.de = p.de; ord74.ate = p.ate; ord74Desenhar(); });
+  g('ord74Res').addEventListener('click', (ev) => {
+    const ab = ev.target.closest('[data-ord74abrir]'); if(ab){ const id = services.find(x => String(x.id) === ab.dataset.ord74abrir); if(id) openServiceDetails(id.id); return; }
+    const t = ev.target.closest('[data-ord74tec]'); if(t){ ord74.tec = t.dataset.ord74tec; ord74Desenhar(); return; }
+    const b = ev.target.closest('[data-ord74]'); if(b){ const k = b.dataset.ord74; if(ord74.aberto[k]) delete ord74.aberto[k]; else ord74.aberto[k] = true; ord74Desenhar(); }
+  });
+  box.dataset.ord74 = '1';
+}
+function ord74Desenhar(){
+  const box = document.getElementById('tabOrdens'); if(!box) return;
+  if(box.dataset.ord74 !== '1') ord74Montar(box);
+  if(!ord74.de && !ord74.ate && ord74.atalho === 'mes'){ const p = ord74Periodo('mes'); ord74.de = p.de; ord74.ate = p.ate; }
+  const todas = ord74Linhas(services);
+  const noPeriodo = ord74Filtrar(todas, { de: ord74.de, ate: ord74.ate });
+  // técnicos: equipe atual + todos os nomes que aparecem nas atividades; quantidade = atividades no período
+  const cont = {}; noPeriodo.forEach(l => l.tecs.forEach(t => { cont[t] = (cont[t] || 0) + 1; }));
+  const nomes = [...new Set([...(TECHS || []).map(t => t.name), ...todas.flatMap(l => l.tecs), ord74.tec].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const sel = document.getElementById('ord74Tec');
+  sel.innerHTML = '<option value="">Todos os técnicos</option>' + nomes.map(nm => `<option value="${escapeHtml(nm).replace(/"/g, '&quot;')}">${escapeHtml(nm)} (${cont[nm] || 0})</option>`).join('');
+  sel.value = ord74.tec;
+  document.getElementById('ord74De').value = ord74.de; document.getElementById('ord74Ate').value = ord74.ate;
+  document.getElementById('ord74Sit').value = ord74.sit;
+  const bu = document.getElementById('ord74Busca'); if(document.activeElement !== bu) bu.value = ord74.busca;
+  document.querySelectorAll('#ord74Atalhos [data-ord74p]').forEach(b => b.classList.toggle('on', b.dataset.ord74p === ord74.atalho));
+  const lista = ord74Filtrar(todas, ord74), r = ord74Resumo(lista);
+  const periodo = ord74.de && ord74.ate ? (ord74.de === ord74.ate ? ord74DiaRotulo(ord74.de) : 'de ' + ord74.de.split('-').reverse().join('/') + ' a ' + ord74.ate.split('-').reverse().join('/')) : ord74.de ? 'desde ' + ord74.de.split('-').reverse().join('/') : ord74.ate ? 'até ' + ord74.ate.split('-').reverse().join('/') : 'todo o período';
+  const num = (v, t) => `<div class="ord74-num"><b>${v}</b><span>${t}</span></div>`;
+  let h = `<div class="ord74-nota">${escapeHtml((ord74.tec || 'Todos os técnicos') + ' · ' + periodo)}</div>`
+    + `<div class="ord74-resumo">${num(r.total, r.total === 1 ? 'atividade' : 'atividades')}${num(r.concluido, 'concluídas')}${num(r.em_andamento, 'em andamento')}${num(r.agendado, 'agendadas / aguardando')}${num(ord74Tempo(r.min), 'tempo em campo (concluídas)')}</div>`;
+  if(!ord74.tec && r.tecs.length) h += `<div class="ord74-tecs"><div class="ord74-tecs-t">Por técnico · toque para ver só as dele</div>` + r.tecs.map(p => `<button type="button" class="ord74-tec" data-ord74tec="${escapeHtml(p.nome).replace(/"/g, '&quot;')}"><b>${escapeHtml(p.nome)}</b><span class="q">${p.total} ${p.total === 1 ? 'atividade' : 'atividades'}</span><span class="q">${p.concluido} concluídas</span><span class="q t">${ord74Tempo(p.min)}</span></button>`).join('') + '</div>';
+  if(!lista.length) h += '<div class="ord74-vazio">Nenhuma atividade com estes filtros.</div>';
+  let dia = '';
+  lista.forEach(l => { if(l.s.date !== dia){ dia = l.s.date; const nd = lista.filter(x => x.s.date === dia).length; h += `<div class="ord74-dia">${escapeHtml(ord74DiaRotulo(dia))} · ${nd} ${nd === 1 ? 'atividade' : 'atividades'}</div>`; } h += ord74ItemHtml(l, !!ord74.aberto[String(l.s.id)]); });
+  const semData = (services || []).filter(x => x && !x.date).length;
+  if(semData) h += `<div class="ord74-nota">${semData} ${semData === 1 ? 'atividade sem dia marcado (lembrete) não entra' : 'atividades sem dia marcado (lembretes) não entram'} no registro por período.</div>`;
+  document.getElementById('ord74Res').innerHTML = h;
+}
+function ord74Render(){ try{ if(currentRole === 'manager') ord74Desenhar(); }catch(e){ console.error('Ordens de serviço (Fase 74):', e); } }
+
 function renderAll(){
   if(currentRole === 'manager') setTimeout(varrerRetornosPendentes, 0);
   if(currentRole === 'manager') setTimeout(cli69CadastrarDosLembretes, 0);   // Fase 69: cliente de lembrete do Técnico entra em Clientes
@@ -15345,6 +15513,7 @@ function renderAll(){
   det70Atualizar();   // Fase 70: cartão de detalhes aberto acompanha a troca de técnico/dupla
   if(currentRole === 'tech') renderTechView();
   if(activeTab === 'painel') renderPainelDeControle();
+  if(activeTab === 'ordens') ord74Render();   // Fase 74
 }
 
 // Modal handling
@@ -20811,6 +20980,8 @@ async function galeriaAbrirEmbutida(mount){
 }
 document.getElementById('estoqueOpenBtnTech').addEventListener('click', () => portalMostrarAba('tech', 'estoque'));
 document.getElementById('sidebarBtnEstoque').addEventListener('click', () => switchTab('estoque'));
+document.getElementById('sidebarBtnOrdens').addEventListener('click', () => switchTab('ordens'));   // Fase 74
+document.getElementById('bottomNavBtnOrdens').addEventListener('click', () => { toggleBottomNavSheet(false); switchTab('ordens'); });
 
 
 // =====================================================================================
@@ -21392,6 +21563,7 @@ const ABAS_GESTOR = [
   { id: 'tecnicos',      label: 'Enviar agenda',      botoes: ['tabBtnTecnicos', 'sidebarBtnTecnicos', 'bottomNavBtnTecnicos'] },
   { id: 'manutencoes',   label: 'Manutenções',        botoes: ['tabBtnManutencoes', 'sidebarBtnManutencoes', 'bottomNavBtnManutencoes'] },
   { id: 'os',            label: 'Cadastros e OS',     botoes: ['tabBtnOS', 'sidebarBtnOS', 'bottomNavBtnOS'] },
+  { id: 'ordens',        label: 'Ordens de serviço',  botoes: ['sidebarBtnOrdens', 'bottomNavBtnOrdens'] },   // Fase 74
   { id: 'clientes',      label: 'Clientes',           botoes: ['tabBtnClientes', 'sidebarBtnClientes', 'bottomNavBtnClientes'] },
   { id: 'oficinagestor', label: 'Oficina',            botoes: ['sidebarBtnOficinaGestor', 'bottomNavBtnOficinaGestor'] },
   { id: 'obras',         label: 'Obras e Pedidos',    botoes: ['sidebarBtnObras', 'bottomNavBtnObras'] },
