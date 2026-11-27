@@ -1619,6 +1619,9 @@
   .ord74-filtros .ord74-busca{ flex:1 1 220px; }
   .ord74-atalhos{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
   .ord76-export{ display:flex; gap:8px; flex-wrap:wrap; }
+  .prv-chip.ord77-tag.eq{ background:rgba(124,58,237,.1); color:#7c3aed; border:1px solid rgba(124,58,237,.35); }
+  .prv-chip.ord77-tag.qd{ background:rgba(13,148,136,.1); color:#0d9488; border:1px solid rgba(13,148,136,.35); }
+  .ord74-num.ord77-n.eq{ border-left:3px solid #7c3aed; } .ord74-num.ord77-n.qd{ border-left:3px solid #0d9488; }
   .ord76-export .btn-ghost{ font-size:13px; padding:7px 12px; white-space:nowrap; }
   .ord74-atalho{ font:inherit; font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--text-dim); cursor:pointer; }
   .ord74-atalho.on{ background:var(--accent-soft); color:var(--accent); border-color:var(--accent-line); }
@@ -12552,6 +12555,7 @@ function attachRealtimeOficinaEquipamentosListener(){
     if(currentRole === 'oficina' && oeCurrentDetalheId !== null) renderOficinaEquipDetalhe(oeCurrentDetalheId);
     if(currentRole === 'manager' && activeTab === 'oficinagestor') renderOficinaGestorTab();
     if(currentRole === 'manager' && activeTab === 'os') renderOS();   // Fase 56: retirada aparece no cartão do Cadastros e OS
+    if(currentRole === 'manager' && activeTab === 'ordens') ord74Render();   // Fase 77: equipamentos finalizados nas Ordens de serviço
   }, (err) => {
     console.error('Falha na sincronização em tempo real dos equipamentos da Oficina:', err);
   });
@@ -15369,7 +15373,7 @@ async function cli69CadastrarDosLembretes(){
 }
 
 // ===== Fase 74: Ordens de serviço — registro de todas as atividades, filtro por técnico e período (só visualização) =====
-const ord74 = { tec: '', de: '', ate: '', sit: '', busca: '', atalho: 'mes', aberto: {} };
+const ord74 = { tec: '', de: '', ate: '', sit: '', busca: '', atalho: 'mes', aberto: {}, tipo: '' };   // Fase 77: tipo
 function ord74Iso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function ord74Periodo(atalho, hoje){
   const h = hoje ? new Date(hoje + 'T12:00:00') : new Date(); const y = h.getFullYear(), m = h.getMonth();
@@ -15440,19 +15444,21 @@ function ord74ItemHtml(l, aberto){
   return h + '</div>';
 }
 function ord74Montar(box){
-  box.innerHTML = `<div class="tecnicos-head"><div><div class="tecnicos-title">Ordens de serviço</div><div class="tecnicos-date mono" style="text-transform:none;">Registro de todas as atividades · só visualização</div></div><div class="ord76-export"><button type="button" class="btn-ghost" id="ord76Pdf" title="Relatório em PDF das atividades do filtro">📄 Relatório (PDF)</button><button type="button" class="btn-ghost" id="ord76Xlsx" title="Planilha das atividades do filtro">📊 Planilha (Excel)</button></div></div>
+  box.innerHTML = `<div class="tecnicos-head"><div><div class="tecnicos-title">Ordens de serviço</div><div class="tecnicos-date mono" style="text-transform:none;">Registro das atividades, dos equipamentos finalizados na Oficina e dos quadros montados · só visualização</div></div><div class="ord76-export"><button type="button" class="btn-ghost" id="ord76Pdf" title="Relatório em PDF das atividades do filtro">📄 Relatório (PDF)</button><button type="button" class="btn-ghost" id="ord76Xlsx" title="Planilha das atividades do filtro">📊 Planilha (Excel)</button></div></div>
     <div class="ord74-filtros">
       <div class="field"><label for="ord74Tec">Técnico</label><select id="ord74Tec"><option value="">Todos os técnicos</option></select></div>
       <div class="field"><label for="ord74De">De</label><input type="date" id="ord74De"></div>
       <div class="field"><label for="ord74Ate">Até</label><input type="date" id="ord74Ate"></div>
       <div class="field"><label for="ord74Sit">Situação</label><select id="ord74Sit"><option value="">Todas</option><option value="concluido">Concluídas</option><option value="em_andamento">Em andamento</option><option value="agendado">Agendadas / aguardando</option></select></div>
-      <div class="field ord74-busca"><label for="ord74Busca">Buscar</label><input type="text" id="ord74Busca" placeholder="Cliente, endereço, serviço ou nº da OS..." autocomplete="off"></div>
+      <div class="field"><label for="ord77Tipo">Mostrar</label><select id="ord77Tipo"><option value="">Tudo</option><option value="atividades">Só atividades</option><option value="equip">Só equipamentos da Oficina</option><option value="quadros">Só quadros montados</option></select></div>
+      <div class="field ord74-busca"><label for="ord74Busca">Buscar</label><input type="text" id="ord74Busca" placeholder="Cliente, endereço, serviço, equipamento ou nº da OS..." autocomplete="off"></div>
     </div>
     <div class="ord74-atalhos" id="ord74Atalhos">${[['hoje', 'Hoje'], ['semana', 'Esta semana'], ['mes', 'Este mês'], ['mespassado', 'Mês passado'], ['tudo', 'Todo o período']].map(a => `<button type="button" class="ord74-atalho" data-ord74p="${a[0]}">${a[1]}</button>`).join('')}</div>
     <div id="ord74Res"></div>`;
   const g = (id) => box.querySelector('#' + id);
   g('ord74Tec').addEventListener('change', (ev) => { ord74.tec = ev.target.value; ord74Desenhar(); });
   g('ord74Sit').addEventListener('change', (ev) => { ord74.sit = ev.target.value; ord74Desenhar(); });
+  g('ord77Tipo').addEventListener('change', (ev) => { ord74.tipo = ev.target.value; ord74Desenhar(); });   // Fase 77
   g('ord76Pdf').addEventListener('click', (ev) => ord76Pdf(ev.currentTarget));   // Fase 76
   g('ord76Xlsx').addEventListener('click', (ev) => ord76Excel(ev.currentTarget));
   g('ord74Busca').addEventListener('input', (ev) => { ord74.busca = ev.target.value; ord74Desenhar(); });
@@ -15465,13 +15471,91 @@ function ord74Montar(box){
   });
   box.dataset.ord74 = '1';
 }
+// ===== Fase 77: equipamentos finalizados na Oficina e quadros de comando montados no registro (só leitura) =====
+// Equipamento finalizado = teste final concluído (Liberado para reinstalação / Reinstalação pendente / Reinstalado), na data do teste final.
+// Quadro montado = montagem concluída (Aguardando testes / Em testes / Montado e testado), na data da montagem.
+const ORD77_EQ_FIM = ['liberado_para_reinstalacao', 'reinstalacao_pendente', 'reinstalado'];
+const ORD77_QD_MONT = { montado: 'Aguardando testes', testando: 'Em testes', testado: 'Montado e testado' };
+const ORD77_TIPOS = { atividades: 'Só atividades', equip: 'Só equipamentos da Oficina', quadros: 'Só quadros montados' };
+function ord77Dia(iso){ if(!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : ord74Iso(d); }
+function ord77Hora(iso){ const d = new Date(iso || ''); return isNaN(d) ? '' : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function ord77DH(iso){ const dia = ord77Dia(iso); return dia ? dia.split('-').reverse().join('/') + ' ' + ord77Hora(iso) : ''; }
+function ord77Unicos(a){ return a.filter(Boolean).filter((v, i, x) => x.indexOf(v) === i); }
+function ord77Linhas(eqs, qds){
+  const L = [];
+  (eqs || []).forEach(eq => {
+    if(!eq || ORD77_EQ_FIM.indexOf(eq.status) < 0) return;
+    const iso = eq.testeCompletedAt || eq.manutencaoCompletedAt, date = ord77Dia(iso); if(!date) return;
+    const pecas = (Array.isArray(eq.partsUsed) ? eq.partsUsed : []).filter(Boolean).map(p => (p.quantity != null ? p.quantity : 1) + '× ' + (p.name || '') + (p.observation ? ' — ' + p.observation : ''));
+    L.push({ tipo: 'equip', o: eq, iso, pecas, sit: 'concluido', min: 0, regs: [],
+      tecs: ord77Unicos([eq.manutencaoStartedBy, eq.manutencaoCompletedBy, eq.testeStartedBy, eq.testeCompletedBy]),
+      s: { id: 'eq:' + eq.id, date, client: eq.client || '', description: eq.equipment || 'Equipamento', address: '', numeroOS: eq.processedForOS ? (eq.numeroOS || '') : '', observations: [eq.observation, pecas.join('; ')].filter(Boolean).join(' ') } });
+  });
+  (qds || []).forEach(q => {
+    if(!q || q.active === false || !ORD77_QD_MONT[q.status]) return;
+    const iso = q.montadoEm || q.testadoEm, date = ord77Dia(iso); if(!date) return;
+    L.push({ tipo: 'quadro', o: q, iso, pecas: [], sit: 'concluido', min: 0, regs: [],
+      tecs: ord77Unicos([q.iniciouMontagemPor, q.montadoPor]),
+      s: { id: 'qd:' + q.id, date, client: q.cliente || '', description: 'Quadro de comando' + (q.tipoNome ? ' — ' + q.tipoNome : ''), address: '', numeroOS: q.processedForOS ? (q.numeroOS || '') : '', observations: '' } });
+  });
+  return L;
+}
+function ord77Quadros(){ try{ return window.QUADROS_API && QUADROS_API.pronto && QUADROS_API.pronto() ? QUADROS_API.listaQuadros() : []; }catch(e){ return []; } }
+function ord77Todas(){ return ord74Linhas(services).concat(ord77Linhas(typeof oficinaEquipamentos !== 'undefined' ? oficinaEquipamentos : [], ord77Quadros())); }
+function ord77Filtrar(todas, f){
+  const t = f.tipo || '';
+  return ord74Filtrar(todas, f).filter(l => !t || (t === 'atividades' ? !l.tipo : t === 'equip' ? l.tipo === 'equip' : l.tipo === 'quadro'));
+}
+function ord77Resumo(lista){
+  const r = ord74Resumo(lista.filter(l => !l.tipo)); r.equip = 0; r.quadros = 0;
+  Object.values(r.porTec).forEach(p => { p.equip = 0; p.quadros = 0; });
+  lista.filter(l => l.tipo).forEach(l => {
+    const k = l.tipo === 'equip' ? 'equip' : 'quadros'; r[k]++;
+    l.tecs.forEach(t => { const p = r.porTec[t] = r.porTec[t] || { nome: t, total: 0, concluido: 0, min: 0, equip: 0, quadros: 0 }; p[k]++; });
+  });
+  const soma = (p) => p.total + p.equip + p.quadros;
+  r.tecs = Object.values(r.porTec).sort((a, b) => soma(b) - soma(a) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  return r;
+}
+function ord77Situacao(l){ return l.tipo === 'equip' ? ((typeof OFICINA_STATUS_LABELS !== 'undefined' && OFICINA_STATUS_LABELS[l.o.status]) || l.o.status) : (ORD77_QD_MONT[l.o.status] || l.o.status); }
+function ord77Rotulo(l){ return l.tipo === 'equip' ? 'Equipamento finalizado' : 'Quadro montado'; }
+function ord77Etapas(l){
+  const o = l.o, et = (rot, em, por) => em ? [rot, ord77DH(em) + (por ? ' · ' + por : '')] : null;
+  return (l.tipo === 'equip'
+    ? [et('Retirado', o.withdrawnAt, o.withdrawnBy), et('Manutenção iniciada', o.manutencaoStartedAt, o.manutencaoStartedBy), et('Manutenção concluída', o.manutencaoCompletedAt, o.manutencaoCompletedBy), et('Teste final concluído', o.testeCompletedAt, o.testeCompletedBy), et('Reinstalado', o.reinstaladoAt, o.reinstaladoBy)]
+    : [et('Montagem iniciada', o.iniciouMontagemEm, o.iniciouMontagemPor), et('Montagem concluída', o.montadoEm, o.montadoPor), et('Testes iniciados', o.iniciouTesteEm, o.iniciouTestePor), et('Testes finalizados', o.testadoEm, o.testadoPor)]).filter(Boolean);
+}
+function ord77ItemHtml(l, aberto){
+  const e = escapeHtml, eqp = l.tipo === 'equip';
+  const marcas = [ord77Situacao(l), l.s.numeroOS ? 'OS nº ' + l.s.numeroOS : ''].filter(Boolean);
+  let h = `<div class="ord74-it"><button type="button" class="ord74-lin" data-ord74="${e(l.s.id)}"><div class="c"><div class="cli">${e(l.s.client || '(sem cliente)')}</div>`
+    + `<div class="d">${e(l.s.description)}</div><div class="m">👷 ${e(l.tecs.join(' e ') || '—')} · ${e(marcas.join(' · '))}</div></div>`
+    + `<div class="dir"><span class="prv-chip ord77-tag ${eqp ? 'eq' : 'qd'}">${eqp ? '🛠️ ' : '🔌 '}${e(ord77Rotulo(l))}</span>${ord77Hora(l.iso) ? `<span class="h">${e(ord77Hora(l.iso))}</span>` : ''}</div></button>`;
+  if(aberto){
+    const lin = (r, v, cls) => v ? `<div class="r"><span>${r}</span><span${cls ? ' class="' + cls + '"' : ''}>${e(v)}</span></div>` : '';
+    h += `<div class="ord74-det">${lin('Data', ord74DiaRotulo(l.s.date))}${lin(eqp ? 'Equipamento' : 'Quadro', l.s.description)}${lin(eqp ? 'Quem fez' : 'Quem montou', l.tecs.join(' e '))}`
+      + ord77Etapas(l).map(x => lin(x[0], x[1])).join('')
+      + `${eqp ? lin('Peças usadas', l.pecas.join('\n'), 'obs') + lin('Observação', l.o.observation, 'obs') : ''}${lin('Nº da OS', l.s.numeroOS)}${lin('Situação atual', ord77Situacao(l))}</div>`;
+  }
+  return h + '</div>';
+}
+function ord77DiaTxt(itens){
+  const a = itens.filter(l => !l.tipo).length, q = itens.filter(l => l.tipo === 'equip').length, d = itens.filter(l => l.tipo === 'quadro').length;
+  return [a ? a + (a === 1 ? ' atividade' : ' atividades') : '', q ? q + (q === 1 ? ' equipamento' : ' equipamentos') : '', d ? d + (d === 1 ? ' quadro' : ' quadros') : ''].filter(Boolean).join(' · ');
+}
+let ord77Ouvindo = false;
+function ord77Ouvir(){
+  if(ord77Ouvindo || !window.QUADROS_API || !QUADROS_API.aoMudar) return;
+  ord77Ouvindo = true; QUADROS_API.aoMudar(() => { if(activeTab === 'ordens') ord74Render(); });
+}
 function ord74Desenhar(){
   const box = document.getElementById('tabOrdens'); if(!box) return;
   if(box.dataset.ord74 !== '1') ord74Montar(box);
+  ord77Ouvir();
   if(!ord74.de && !ord74.ate && ord74.atalho === 'mes'){ const p = ord74Periodo('mes'); ord74.de = p.de; ord74.ate = p.ate; }
-  const todas = ord74Linhas(services);
+  const todas = ord77Todas();
   const noPeriodo = ord74Filtrar(todas, { de: ord74.de, ate: ord74.ate });
-  // técnicos: equipe atual + todos os nomes que aparecem nas atividades; quantidade = atividades no período
+  // técnicos: equipe atual + todos os nomes que aparecem no registro; quantidade = registros no período
   const cont = {}; noPeriodo.forEach(l => l.tecs.forEach(t => { cont[t] = (cont[t] || 0) + 1; }));
   const nomes = [...new Set([...(TECHS || []).map(t => t.name), ...todas.flatMap(l => l.tecs), ord74.tec].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const sel = document.getElementById('ord74Tec');
@@ -15479,19 +15563,22 @@ function ord74Desenhar(){
   sel.value = ord74.tec;
   document.getElementById('ord74De').value = ord74.de; document.getElementById('ord74Ate').value = ord74.ate;
   document.getElementById('ord74Sit').value = ord74.sit;
+  document.getElementById('ord77Tipo').value = ord74.tipo;
   const bu = document.getElementById('ord74Busca'); if(document.activeElement !== bu) bu.value = ord74.busca;
   document.querySelectorAll('#ord74Atalhos [data-ord74p]').forEach(b => b.classList.toggle('on', b.dataset.ord74p === ord74.atalho));
-  const lista = ord74Filtrar(todas, ord74), r = ord74Resumo(lista);
+  const lista = ord77Filtrar(todas, ord74), r = ord77Resumo(lista);
   const periodo = ord74.de && ord74.ate ? (ord74.de === ord74.ate ? ord74DiaRotulo(ord74.de) : 'de ' + ord74.de.split('-').reverse().join('/') + ' a ' + ord74.ate.split('-').reverse().join('/')) : ord74.de ? 'desde ' + ord74.de.split('-').reverse().join('/') : ord74.ate ? 'até ' + ord74.ate.split('-').reverse().join('/') : 'todo o período';
-  const num = (v, t) => `<div class="ord74-num"><b>${v}</b><span>${t}</span></div>`;
-  let h = `<div class="ord74-nota">${escapeHtml((ord74.tec || 'Todos os técnicos') + ' · ' + periodo)}</div>`
-    + `<div class="ord74-resumo">${num(r.total, r.total === 1 ? 'atividade' : 'atividades')}${num(r.concluido, 'concluídas')}${num(r.em_andamento, 'em andamento')}${num(r.agendado, 'agendadas / aguardando')}${num(ord74Tempo(r.min), 'tempo em campo (concluídas)')}</div>`;
-  if(!ord74.tec && r.tecs.length) h += `<div class="ord74-tecs"><div class="ord74-tecs-t">Por técnico · toque para ver só as dele</div>` + r.tecs.map(p => `<button type="button" class="ord74-tec" data-ord74tec="${escapeHtml(p.nome).replace(/"/g, '&quot;')}"><b>${escapeHtml(p.nome)}</b><span class="q">${p.total} ${p.total === 1 ? 'atividade' : 'atividades'}</span><span class="q">${p.concluido} concluídas</span><span class="q t">${ord74Tempo(p.min)}</span></button>`).join('') + '</div>';
-  if(!lista.length) h += '<div class="ord74-vazio">Nenhuma atividade com estes filtros.</div>';
+  const num = (v, t, cls) => `<div class="ord74-num${cls ? ' ' + cls : ''}"><b>${v}</b><span>${t}</span></div>`;
+  let h = `<div class="ord74-nota">${escapeHtml((ord74.tec || 'Todos os técnicos') + ' · ' + periodo + (ord74.tipo ? ' · ' + ORD77_TIPOS[ord74.tipo] : ''))}</div>`
+    + `<div class="ord74-resumo">${num(r.total, r.total === 1 ? 'atividade' : 'atividades')}${num(r.concluido, 'concluídas')}${num(r.em_andamento, 'em andamento')}${num(r.agendado, 'agendadas / aguardando')}${num(ord74Tempo(r.min), 'tempo em campo (concluídas)')}`
+    + `${num(r.equip, r.equip === 1 ? 'equipamento finalizado (Oficina)' : 'equipamentos finalizados (Oficina)', 'ord77-n eq')}${num(r.quadros, r.quadros === 1 ? 'quadro montado' : 'quadros montados', 'ord77-n qd')}</div>`;
+  if(!ord74.tec && r.tecs.length) h += `<div class="ord74-tecs"><div class="ord74-tecs-t">Por técnico · toque para ver só as dele</div>` + r.tecs.map(p => `<button type="button" class="ord74-tec" data-ord74tec="${escapeHtml(p.nome).replace(/"/g, '&quot;')}"><b>${escapeHtml(p.nome)}</b><span class="q">${p.total} ${p.total === 1 ? 'atividade' : 'atividades'}</span><span class="q">${p.concluido} concluídas</span>${p.equip ? `<span class="q">🛠️ ${p.equip} ${p.equip === 1 ? 'equipamento' : 'equipamentos'}</span>` : ''}${p.quadros ? `<span class="q">🔌 ${p.quadros} ${p.quadros === 1 ? 'quadro' : 'quadros'}</span>` : ''}<span class="q t">${ord74Tempo(p.min)}</span></button>`).join('') + '</div>';
+  if(!lista.length) h += '<div class="ord74-vazio">Nada com estes filtros.</div>';
   let dia = '';
-  lista.forEach(l => { if(l.s.date !== dia){ dia = l.s.date; const nd = lista.filter(x => x.s.date === dia).length; h += `<div class="ord74-dia">${escapeHtml(ord74DiaRotulo(dia))} · ${nd} ${nd === 1 ? 'atividade' : 'atividades'}</div>`; } h += ord74ItemHtml(l, !!ord74.aberto[String(l.s.id)]); });
+  lista.forEach(l => { if(l.s.date !== dia){ dia = l.s.date; h += `<div class="ord74-dia">${escapeHtml(ord74DiaRotulo(dia))} · ${escapeHtml(ord77DiaTxt(lista.filter(x => x.s.date === dia)))}</div>`; } h += l.tipo ? ord77ItemHtml(l, !!ord74.aberto[String(l.s.id)]) : ord74ItemHtml(l, !!ord74.aberto[String(l.s.id)]); });
   const semData = (services || []).filter(x => x && !x.date).length;
   if(semData) h += `<div class="ord74-nota">${semData} ${semData === 1 ? 'atividade sem dia marcado (lembrete) não entra' : 'atividades sem dia marcado (lembretes) não entram'} no registro por período.</div>`;
+  if(!ord77Quadros().length && !(window.QUADROS_API && QUADROS_API.pronto && QUADROS_API.pronto())) h += '<div class="ord74-nota">Quadros de comando ainda não carregados (ou sem acesso à aba Quadros).</div>';
   document.getElementById('ord74Res').innerHTML = h;
 }
 function ord74Render(){ try{ if(currentRole === 'manager') ord74Desenhar(); }catch(e){ console.error('Ordens de serviço (Fase 74):', e); } }
@@ -15504,6 +15591,7 @@ function ord76Hor(x){ return x.checkIn ? x.checkIn + (x.checkOut ? ' – ' + x.c
 function ord76Marcas(s){ return [s.retornoDeId || (Array.isArray(s.historicoVisitas) && s.historicoVisitas.length) ? 'Retorno' : '', s.internoTipo ? 'Oficina' : '', s.lembreteEm ? 'Lembrete' : ''].filter(Boolean).join(', '); }
 // Linha "plana" de cada atividade (dupla antiga: horários de cada técnico, observações juntas)
 function ord76Linha(l){
+  if(l.tipo) return ord77Linha76(l);   // Fase 77
   const s = l.s, par = l.regs.length > 1;
   const porTec = (campo) => l.regs.map(x => (getServiceTechnicians(x).join(' e ') || 'Técnico') + ': ' + (x[campo] || '—')).join(' · ');
   return { data: ord76Br(s.date), dia: ord74DiaRotulo(s.date).split(',')[0], cliente: s.client || '(sem cliente)', endereco: s.address || '', servico: s.description || '',
@@ -15512,10 +15600,18 @@ function ord76Linha(l){
     tempo: l.min ? ord74Tempo(l.min) : '', min: l.min || 0, situacao: ord76SitTxt(l), os: s.numeroOS ? String(s.numeroOS) : '', marcas: ord76Marcas(s),
     obs: l.regs.map(x => String(x.observations || '').trim()).filter(Boolean).join('\n\n') };
 }
+function ord77Linha76(l){   // Fase 77: equipamento da Oficina / quadro na exportação
+  const o = l.o, eqp = l.tipo === 'equip', ini = eqp ? o.manutencaoStartedAt : o.iniciouMontagemEm;
+  return { data: ord76Br(l.s.date), dia: ord74DiaRotulo(l.s.date).split(',')[0], cliente: l.s.client || '(sem cliente)', endereco: '', servico: l.s.description,
+    tecnicos: l.tecs.join(' e ') || '—', inicio: ini ? ord77DH(ini) : '', fim: ord77DH(l.iso), horario: (ini ? ord77DH(ini) + ' →\n' : '') + ord77DH(l.iso), tempo: '', min: 0,
+    situacao: ord77Rotulo(l) + '\n' + ord77Situacao(l), os: l.s.numeroOS ? String(l.s.numeroOS) : '', marcas: eqp ? 'Oficina' : 'Quadro de comando',
+    obs: eqp ? [l.pecas.length ? 'Peças: ' + l.pecas.join('; ') : '', o.observation || ''].filter(Boolean).join('\n') : '' };
+}
 function ord76Dados(){
-  const f = { tec: ord74.tec, de: ord74.de, ate: ord74.ate, sit: ord74.sit, busca: ord74.busca };
-  const lista = ord74Filtrar(ord74Linhas(services), f), r = ord74Resumo(lista);
+  const f = { tec: ord74.tec, de: ord74.de, ate: ord74.ate, sit: ord74.sit, busca: ord74.busca, tipo: ord74.tipo };
+  const lista = ord77Filtrar(ord77Todas(), f), r = ord77Resumo(lista);
   const filtro = [['Técnico', f.tec || 'Todos os técnicos'], ['Período', ord76PeriodoTxt(f)]];
+  if(f.tipo) filtro.push(['Mostrar', ORD77_TIPOS[f.tipo] || f.tipo]);
   if(f.sit) filtro.push(['Situação', ORD76_SIT_FILTRO[f.sit] || f.sit]);
   if(String(f.busca || '').trim()) filtro.push(['Busca', String(f.busca).trim()]);
   return { f, lista, r, linhas: lista.map(ord76Linha), filtro, periodo: ord76PeriodoTxt(f) };
@@ -15526,21 +15622,21 @@ function ord76NomeArquivo(D, ext){
 }
 function ord76PdfDados(D){
   const r = D.r;
-  const resumo = D.filtro.concat([['Atividades', String(r.total)], ['Concluídas', String(r.concluido)], ['Em andamento', String(r.em_andamento)], ['Agendadas / aguardando', String(r.agendado)], ['Tempo em campo (concluídas)', ord74Tempo(r.min)]]);
+  const resumo = D.filtro.concat([['Atividades', String(r.total)], ['Concluídas', String(r.concluido)], ['Em andamento', String(r.em_andamento)], ['Agendadas / aguardando', String(r.agendado)], ['Tempo em campo (concluídas)', ord74Tempo(r.min)], ['Equipamentos finalizados (Oficina)', String(r.equip)], ['Quadros montados', String(r.quadros)]]);
   const secoes = [{ titulo: 'Filtro e resumo', linhas: resumo }];
-  if(!D.f.tec && r.tecs.length) secoes.push({ titulo: 'Por técnico', tabela: { cab: ['Técnico', 'Atividades', 'Concluídas', 'Tempo em campo'], num: [1, 2, 3], linhas: r.tecs.map(p => [p.nome, String(p.total), String(p.concluido), ord74Tempo(p.min)]) } });
-  secoes.push({ titulo: 'Atividades — ' + r.total, tabela: { cab: ['Cliente / serviço', 'Data', 'Técnico(s)', 'Horário', 'Situação'],
+  if(!D.f.tec && r.tecs.length) secoes.push({ titulo: 'Por técnico', tabela: { cab: ['Técnico', 'Atividades', 'Concluídas', 'Equip. Oficina', 'Quadros', 'Tempo em campo'], num: [1, 2, 3, 4], linhas: r.tecs.map(p => [p.nome, String(p.total), String(p.concluido), String(p.equip || 0), String(p.quadros || 0), ord74Tempo(p.min)]) } });
+  secoes.push({ titulo: r.equip || r.quadros ? 'Registros — ' + D.lista.length + ' (' + ord77DiaTxt(D.lista) + ')' : 'Atividades — ' + r.total, tabela: { cab: ['Cliente / serviço', 'Data', 'Técnico(s)', 'Horário', 'Situação'],
     linhas: D.linhas.map(x => [x.cliente + (x.servico ? '\n' + x.servico : '') + (x.os ? '\nOS nº ' + x.os : '') + (x.marcas ? '\n' + x.marcas : ''), x.data + '\n' + x.dia, x.tecnicos, (x.horario || '—') + (x.tempo ? '\n' + x.tempo : ''), x.situacao]) } });
   return { titulo: 'Ordens de serviço', cabecalho: 'Ordens de serviço' + (D.f.tec ? ' · ' + D.f.tec : ''), periodo: D.periodo + (D.f.tec ? ' · ' + D.f.tec : ''), geradoEm: new Date().toLocaleString('pt-BR'), secoes };
 }
 function ord76Planilha(D){
   const at = [['Data', 'Dia', 'Cliente', 'Endereço', 'O que fazer', 'Técnico(s)', 'Início', 'Fim', 'Tempo', 'Minutos', 'Situação', 'Nº da OS', 'Marcas', 'Observação']]
     .concat(D.linhas.map(x => [x.data, x.dia, x.cliente, x.endereco, x.servico, x.tecnicos, x.inicio, x.fim, x.tempo, x.min, x.situacao, x.os, x.marcas, x.obs]));
-  const tec = [['Técnico', 'Atividades', 'Concluídas', 'Tempo em campo', 'Minutos']].concat(D.r.tecs.map(p => [p.nome, p.total, p.concluido, ord74Tempo(p.min), p.min]));
-  const filtro = [['Filtro', '']].concat(D.filtro, [['Atividades', D.r.total], ['Concluídas', D.r.concluido], ['Em andamento', D.r.em_andamento], ['Agendadas / aguardando', D.r.agendado], ['Tempo em campo (concluídas)', ord74Tempo(D.r.min)], ['Gerado em', new Date().toLocaleString('pt-BR')]]);
+  const tec = [['Técnico', 'Atividades', 'Concluídas', 'Equipamentos (Oficina)', 'Quadros montados', 'Tempo em campo', 'Minutos']].concat(D.r.tecs.map(p => [p.nome, p.total, p.concluido, p.equip || 0, p.quadros || 0, ord74Tempo(p.min), p.min]));
+  const filtro = [['Filtro', '']].concat(D.filtro, [['Atividades', D.r.total], ['Concluídas', D.r.concluido], ['Em andamento', D.r.em_andamento], ['Agendadas / aguardando', D.r.agendado], ['Tempo em campo (concluídas)', ord74Tempo(D.r.min)], ['Equipamentos finalizados (Oficina)', D.r.equip], ['Quadros montados', D.r.quadros], ['Gerado em', new Date().toLocaleString('pt-BR')]]);
   return { at, tec, filtro };
 }
-function ord76Vazio(D){ if(D.lista.length) return false; try{ avisoNaoBloqueante('Nenhuma atividade com estes filtros: nada para exportar.', 5000); }catch(e){ alert('Nenhuma atividade com estes filtros: nada para exportar.'); } return true; }
+function ord76Vazio(D){ if(D.lista.length) return false; try{ avisoNaoBloqueante('Nada com estes filtros: nada para exportar.', 5000); }catch(e){ alert('Nada com estes filtros: nada para exportar.'); } return true; }
 async function ord76Pdf(btn){
   const D = ord76Dados(); if(ord76Vazio(D)) return;
   if(!window.PREV_API || !PREV_API.gerarPdfEstatisticas){ alert('O gerador de PDF não está disponível agora.'); return; }
@@ -15560,7 +15656,7 @@ async function ord76Excel(btn){
     const P = ord76Planilha(D), wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet(P.at); ws['!cols'] = [10, 14, 30, 34, 40, 22, 12, 12, 9, 9, 18, 10, 16, 50].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Atividades');
-    const wt = XLSX.utils.aoa_to_sheet(P.tec); wt['!cols'] = [24, 12, 12, 16, 10].map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, wt, 'Por técnico');
+    const wt = XLSX.utils.aoa_to_sheet(P.tec); wt['!cols'] = [24, 12, 12, 20, 16, 16, 10].map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, wt, 'Por técnico');
     const wf = XLSX.utils.aoa_to_sheet(P.filtro); wf['!cols'] = [{ wch: 28 }, { wch: 40 }]; XLSX.utils.book_append_sheet(wb, wf, 'Filtro');
     XLSX.writeFile(wb, ord76NomeArquivo(D, 'xlsx'));
   }catch(e){ console.error('Ordens de serviço: Excel', e); alert('Não foi possível gerar a planilha. Verifique sua internet e tente novamente.'); }
