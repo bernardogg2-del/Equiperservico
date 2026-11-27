@@ -15543,6 +15543,19 @@ function ord77DiaTxt(itens){
   const a = itens.filter(l => !l.tipo).length, q = itens.filter(l => l.tipo === 'equip').length, d = itens.filter(l => l.tipo === 'quadro').length;
   return [a ? a + (a === 1 ? ' atividade' : ' atividades') : '', q ? q + (q === 1 ? ' equipamento' : ' equipamentos') : '', d ? d + (d === 1 ? ' quadro' : ' quadros') : ''].filter(Boolean).join(' · ');
 }
+// Fase 78: quadros ainda não carregados → carrega (Gestor com acesso aos quadros); PDF/Excel esperam a carga
+let ord78Tentou = false;
+function ord78PodeQuadros(){ try{ return !!window.QUADROS_API && gestorContaPodeAlgumaAba(ABAS_POR_NO.quadros); }catch(e){ return false; } }
+function ord78CarregarQuadros(){
+  if(ord78Tentou || !window.QUADROS_API || QUADROS_API.pronto() || !ord78PodeQuadros()) return;
+  ord78Tentou = true;   // uma vez por sessão (se a carga não completar, não fica tentando em laço)
+  Promise.resolve(QUADROS_API.garantir()).then(() => { if(activeTab === 'ordens') ord74Render(); }).catch(e => console.warn('Ordens de serviço: quadros', e));
+}
+async function ord78EsperarQuadros(){
+  if(!window.QUADROS_API || QUADROS_API.pronto() || !ord78PodeQuadros()) return;
+  try{ await Promise.race([Promise.resolve(QUADROS_API.garantir()), new Promise(r => setTimeout(r, 8000))]); }catch(e){ console.warn('Ordens de serviço: quadros', e); }
+  if(QUADROS_API.pronto() && activeTab === 'ordens') ord74Render();   // a tela também passa a mostrar os quadros
+}
 let ord77Ouvindo = false;
 function ord77Ouvir(){
   if(ord77Ouvindo || !window.QUADROS_API || !QUADROS_API.aoMudar) return;
@@ -15551,7 +15564,7 @@ function ord77Ouvir(){
 function ord74Desenhar(){
   const box = document.getElementById('tabOrdens'); if(!box) return;
   if(box.dataset.ord74 !== '1') ord74Montar(box);
-  ord77Ouvir();
+  ord77Ouvir(); ord78CarregarQuadros();   // Fase 78
   if(!ord74.de && !ord74.ate && ord74.atalho === 'mes'){ const p = ord74Periodo('mes'); ord74.de = p.de; ord74.ate = p.ate; }
   const todas = ord77Todas();
   const noPeriodo = ord74Filtrar(todas, { de: ord74.de, ate: ord74.ate });
@@ -15638,6 +15651,7 @@ function ord76Planilha(D){
 }
 function ord76Vazio(D){ if(D.lista.length) return false; try{ avisoNaoBloqueante('Nada com estes filtros: nada para exportar.', 5000); }catch(e){ alert('Nada com estes filtros: nada para exportar.'); } return true; }
 async function ord76Pdf(btn){
+  await ord78EsperarQuadros();   // Fase 78: quadros carregados antes de montar a lista
   const D = ord76Dados(); if(ord76Vazio(D)) return;
   if(!window.PREV_API || !PREV_API.gerarPdfEstatisticas){ alert('O gerador de PDF não está disponível agora.'); return; }
   const rot = btn ? btn.textContent : ''; if(btn){ btn.disabled = true; btn.textContent = 'Gerando PDF…'; }
@@ -15649,6 +15663,7 @@ async function ord76Pdf(btn){
   finally{ if(btn){ btn.disabled = false; btn.textContent = rot; } }
 }
 async function ord76Excel(btn){
+  await ord78EsperarQuadros();   // Fase 78
   const D = ord76Dados(); if(ord76Vazio(D)) return;
   const rot = btn ? btn.textContent : ''; if(btn){ btn.disabled = true; btn.textContent = 'Gerando…'; }
   try{
