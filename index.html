@@ -232,6 +232,17 @@
   .mini-meta-item{ display:inline-flex; align-items:center; gap:5px; font-size: 11.5px; color: var(--text-dim); }
   .mini-meta-item.mini-est{ color: var(--text); font-weight:600; }   /* Fase 51: chegada prevista */
   .tecnico-task-est{ font-size:11.5px; font-weight:600; color: var(--text-dim); margin-top:2px; }
+  /* Fase 79: horário combinado com o cliente */
+  .hc79-linha{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .hc79-linha select{ flex:1 1 96px; min-width:0; }
+  .hc79-linha > span{ color: var(--text-dim); font-size:13px; }
+  .hc79-dica{ font-size:12px; color: var(--text-dim); margin-top:5px; line-height:1.35; }
+  .hc79-svc{ font-size:12.5px; font-weight:700; margin-top:6px; color:#0F766E; }
+  .mini-meta-item.hc79, .tecnico-task-est.hc79-tem{ color:#0F766E; }
+  .mini-meta-item.hc79{ font-weight:700; }
+  .tecnico-task-est .hc79-aviso{ color:#B45309; }
+  :root[data-theme="dark"] .hc79-svc, :root[data-theme="dark"] .mini-meta-item.hc79, :root[data-theme="dark"] .tecnico-task-est.hc79-tem{ color:#5EEAD4; }
+  :root[data-theme="dark"] .tecnico-task-est .hc79-aviso{ color:#FBBF24; }
   .addr-conf-item{ border:1px solid var(--border); border-radius:10px; padding:10px 12px 4px; margin:0 0 10px; }   /* Fase 52 */
   .addr-conf-item > .addr-conf-cli{ font-weight:700; font-size:13.5px; margin:0 0 6px; }
   .addr-conf-item .field{ margin-bottom:8px; }
@@ -4689,6 +4700,11 @@
         <label for="f-addr">Endereço (opcional)</label>
         <input type="text" id="f-addr" placeholder="Rua, número, bairro">
       </div>
+      <div class="field" id="f-hc79-field">
+        <label for="f-hc79ini">Horário combinado com o cliente (opcional)</label>
+        <div class="hc79-linha"><select id="f-hc79ini" data-hc79ini></select><span>às</span><select id="f-hc79fim" data-hc79fim></select></div>
+        <div class="hc79-dica">Aparece na Agenda, em Enviar agenda (Técnicos) e na mensagem do técnico. Pode ser só o início.</div>
+      </div>
       <div class="instr-section" id="instrEditorNew"></div>
       <div class="modal-actions">
         <button type="button" class="btn-ghost" id="cancelAdd">Cancelar</button>
@@ -4746,7 +4762,7 @@
   <div class="modal">
     <h3>Confirmar endereços e horários</h3>
     <p class="sub">Confira ou complete os endereços antes de enviar a agenda pelo WhatsApp. Endereços preenchidos aqui ficam salvos no cadastro do cliente.</p>
-    <p class="addr-conf-nota">A chegada prevista já vem com o horário padrão da posição. Mudar aqui vale só para esta atividade (o padrão não muda) e <b>não vai na mensagem do técnico</b>: aparece na Agenda e na mensagem da equipe (Marcelo).</p>
+    <p class="addr-conf-nota">A chegada prevista já vem com o horário combinado com o cliente (quando houver) ou com o horário padrão da posição. Mudar aqui vale só para esta atividade (o padrão não muda) e <b>não vai na mensagem do técnico</b>: aparece na Agenda e na mensagem da equipe (Marcelo). O horário combinado com o cliente vai também na mensagem do técnico.</p>
     <div id="addressConfirmBody"></div>
     <div class="modal-actions">
       <button type="button" class="btn-ghost" id="cancelAddressConfirm">Cancelar</button>
@@ -6936,6 +6952,7 @@ async function openServiceDetails(id){
     <p class="sub" id="det70Sub">${shortLabel(s.date)} · ${technicianLine}</p>
     <div class="status-tag ${s.status}" id="det70Status" style="display:inline-block; margin-bottom:14px;">${statusLabelOf(s.status)}</div>
     <div id="det70Tec" data-det70tipo="${det70Tipo(s)}">${det70Html(s)}</div>
+    ${hc79DetHtml(s)}
 
     ${s.status !== 'concluido' ? `
     <div class="field">
@@ -7399,19 +7416,20 @@ function chegadaOpcoes(sel){
   if(sel && !hs.includes(sel)){ hs.push(sel); hs.sort(); }
   return hs.map(h => `<option value="${h}"${h === sel ? ' selected' : ''}>${h}</option>`).join('');
 }
-function chegadaEscolhaHtml(id, valor, pad){
-  const p = chegadaPartes(valor) || chegadaPartes(pad) || { ini: '10:30', fim: '11:00' };
+function chegadaEscolhaHtml(id, valor, pad, padNome){
+  padNome = padNome || 'padrão';   // Fase 79: 'combinado' quando a atividade tem horário combinado com o cliente
+  const p = hc79Partes(valor) || hc79Partes(pad) || { ini: '10:30', fim: '11:00' };
   const ehPad = !!pad && valor === pad;
   return `<div class="cheg-esc" data-chegesc="${id}">
       <input type="hidden" data-chegadaconfirm="${id}" data-padrao="${escapeHtml(pad)}" value="${escapeHtml(valor)}">
       <button type="button" class="cheg-btn" data-chegabrir="${id}" aria-expanded="false" title="Escolher o horário de chegada">
         <span class="cheg-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-        <span class="cheg-txt">${escapeHtml(chegadaRotulo(valor))}</span><span class="cheg-tag"${ehPad ? '' : ' hidden'}>padrão</span>
+        <span class="cheg-txt">${escapeHtml(chegadaRotulo(valor))}</span><span class="cheg-tag"${ehPad ? '' : ' hidden'}>${escapeHtml(padNome)}</span>
         <svg class="cheg-car" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
       </button>
       <div class="cheg-pop" hidden>
         <div class="cheg-linha"><label>Das<select data-chegini="${id}">${chegadaOpcoes(p.ini)}</select></label><label>às<select data-chegfim="${id}">${chegadaOpcoes(p.fim)}</select></label></div>
-        <div class="cheg-rod"><span class="cheg-pad">${pad ? 'padrão ' + escapeHtml(pad) : 'sem padrão para esta posição'}</span>${pad ? `<button type="button" class="cheg-link" data-chegpadrao="${id}">Voltar ao padrão</button>` : `<button type="button" class="cheg-link" data-chegsem="${id}">Sem horário</button>`}<button type="button" class="cheg-ok" data-chegok="${id}">OK</button></div>
+        <div class="cheg-rod"><span class="cheg-pad">${pad ? (padNome === 'padrão' ? 'padrão ' + escapeHtml(pad) : escapeHtml(padNome) + ' com o cliente ' + escapeHtml(chegadaRotulo(pad))) : 'sem padrão para esta posição'}</span>${pad ? `<button type="button" class="cheg-link" data-chegpadrao="${id}">${padNome === 'padrão' ? 'Voltar ao padrão' : 'Voltar ao ' + escapeHtml(padNome)}</button>` : `<button type="button" class="cheg-link" data-chegsem="${id}">Sem horário</button>`}<button type="button" class="cheg-ok" data-chegok="${id}">OK</button></div>
       </div>
     </div>`;
 }
@@ -7431,7 +7449,7 @@ function chegadaEscolhaEventos(box){
       pop.hidden = !abrir; btn.setAttribute('aria-expanded', String(abrir)); return;
     }
     const inp = esc.querySelector('[data-chegadaconfirm]');
-    if(b.dataset.chegpadrao){ const p = chegadaPartes(inp.dataset.padrao); if(p){ chegadaPorNoSelect(esc.querySelector('[data-chegini]'), p.ini); chegadaPorNoSelect(esc.querySelector('[data-chegfim]'), p.fim); } chegadaAplicar(esc, inp.dataset.padrao || ''); }
+    if(b.dataset.chegpadrao){ const p = hc79Partes(inp.dataset.padrao); /* Fase 79: o combinado pode ser só o início */ if(p){ chegadaPorNoSelect(esc.querySelector('[data-chegini]'), p.ini); chegadaPorNoSelect(esc.querySelector('[data-chegfim]'), p.fim); } chegadaAplicar(esc, inp.dataset.padrao || ''); }
     else if(b.dataset.chegsem) chegadaAplicar(esc, '');
     pop.hidden = true; btn.setAttribute('aria-expanded', 'false');
   };
@@ -7446,7 +7464,62 @@ function chegadaEscolhaEventos(box){
     chegadaAplicar(esc, si.value + '–' + sf.value);
   };
 }
-function chegadaDaTarefa(t, total, idx){ return String((t && t.chegadaPrevista) || '').trim() || janelaDeChegada(total, idx); }
+// ===== Fase 79 (02/12): horário combinado com o cliente =====
+// svc.horaCombinada = "HH:MM" ou "HH:MM–HH:MM", anotado ao agendar ou no cartão da atividade. Vale como a chegada prevista da atividade
+// (no lugar do padrão da posição); a chegada mudada no envio da agenda (chegadaPrevista, Fase 52) continua valendo por cima.
+function hc79Valor(t){ return String((t && t.horaCombinada) || '').trim(); }
+function hc79Partes(v){
+  const p = chegadaPartes(v); if(p) return p;
+  const m = String(v || '').trim().match(/^(\d{1,2}):(\d{2})$/); if(!m) return null;
+  const ini = String(Number(m[1])).padStart(2, '0') + ':' + m[2]; return { ini, fim: chegadaHora(chegadaMin(ini) + 30), so: true };
+}
+function hc79Montar(ini, fim){ if(!ini) return ''; return (fim && chegadaMin(fim) > chegadaMin(ini)) ? ini + '–' + fim : ini; }
+function hc79Opcoes(sel, vazio){ return '<option value="">' + vazio + '</option>' + chegadaOpcoes(sel || ''); }
+function hc79Preencher(idIni, idFim, v){
+  const a = document.getElementById(idIni), b = document.getElementById(idFim); if(!a || !b) return;
+  const p = hc79Partes(v); a.innerHTML = hc79Opcoes(p ? p.ini : '', 'Sem horário'); b.innerHTML = hc79Opcoes(p && !p.so ? p.fim : '', '— só o início');
+  b.disabled = !a.value;
+}
+function hc79Ler(idIni, idFim){ const a = document.getElementById(idIni), b = document.getElementById(idFim); return hc79Montar(a ? a.value : '', b && !b.disabled ? b.value : ''); }
+function chegadaDaTarefa(t, total, idx){ return String((t && t.chegadaPrevista) || '').trim() || hc79Valor(t) || janelaDeChegada(total, idx); }
+function hc79Linha(t, total, idx){
+  const c = hc79Valor(t), ch = chegadaDaTarefa(t, total, idx);
+  if(!c) return ch ? '🕒 Chegada prevista ' + ch : '';
+  return '🤝 Combinado com o cliente ' + chegadaRotulo(c) + (ch && ch !== c ? ' · 🕒 Chegada prevista ' + ch : '');
+}
+// atividades da sequência cujo horário combinado é mais cedo que o de uma atividade anterior (a ordem do técnico não bate)
+function hc79Fora(lista){ const fora = new Set(); let max = -1;
+  (lista || []).forEach(t => { const p = hc79Partes(hc79Valor(t)); if(!p) return; const m = chegadaMin(p.ini); if(m < max) fora.add(String(t.id)); else max = m; });
+  return fora; }
+function hc79EstHtml(t, total, idx, fora){ return escapeHtml(hc79Linha(t, total, idx)) + (fora && t && fora.has(String(t.id)) ? '<span class="hc79-aviso"> · ⚠ combinado mais cedo que a atividade anterior</span>' : ''); }
+function hc79SvcHtml(t){ const c = hc79Valor(t); return c ? '<div class="hc79-svc">🤝 Combinado com o cliente: ' + escapeHtml(chegadaRotulo(c)) + '</div>' : ''; }
+function hc79DetHtml(t){
+  const c = hc79Valor(t);
+  if(currentRole !== 'manager' || !t || t.status === 'concluido') return c ? '<div class="field"><label>Horário combinado com o cliente</label><div>🤝 ' + escapeHtml(chegadaRotulo(c)) + '</div></div>' : '';
+  const p = hc79Partes(c);
+  return '<div class="field" id="det79Hc"><label for="det79Ini">Horário combinado com o cliente</label>'
+    + '<div class="hc79-linha"><select id="det79Ini" data-hc79ini>' + hc79Opcoes(p ? p.ini : '', 'Sem horário') + '</select><span>às</span>'
+    + '<select id="det79Fim" data-hc79fim' + (p ? '' : ' disabled') + '>' + hc79Opcoes(p && !p.so ? p.fim : '', '— só o início') + '</select></div>'
+    + '<button type="button" class="btn-ghost" data-hc79salvar style="margin-top:8px;">Salvar horário</button></div>';
+}
+function hc79Salvar(){
+  const svc = services.find(x => x.id === currentDetailsServiceId); if(!svc) return;
+  if(currentRole !== 'manager' || svc.status === 'concluido'){ alert('Essa atividade já está concluída.'); return; }
+  const v = hc79Ler('det79Ini', 'det79Fim');
+  const alvos = [svc].concat(svc.pairId ? services.filter(x => x.pairId === svc.pairId && x.id !== svc.id) : []);   // dupla antiga: os 2 registros
+  if(alvos.every(x => hc79Valor(x) === v && !x.chegadaPrevista)){ avisoNaoBloqueante(v ? 'Horário combinado sem mudança.' : 'Sem horário combinado.', 3000); return; }
+  alvos.forEach(x => { x.horaCombinada = v; if(x.chegadaPrevista) x.chegadaPrevista = ''; });   // o combinado novo vale como a chegada (tira a mudada no envio)
+  saveServices(); renderAll();
+  avisoNaoBloqueante(v ? 'Horário combinado salvo: ' + chegadaRotulo(v) + '.' : 'Horário combinado retirado.', 4000);
+}
+document.addEventListener('change', (e) => {   // início vazio desliga o fim; fim antes do início é apagado
+  const t = e.target; if(!t || !t.matches || !t.matches('[data-hc79ini],[data-hc79fim]')) return;
+  const box = t.closest('.hc79-linha'); if(!box) return;
+  const a = box.querySelector('[data-hc79ini]'), b = box.querySelector('[data-hc79fim]'); if(!a || !b) return;
+  b.disabled = !a.value; if(!a.value) b.value = '';
+  if(a.value && b.value && chegadaMin(b.value) <= chegadaMin(a.value)) b.value = '';
+});
+document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-hc79salvar]') : null; if(b) hc79Salvar(); });
 function janelaDeChegada(total, idx){ try{ const w = ARRIVAL_WINDOWS[total]; return (w && w[idx]) || ''; }catch(e){ return ''; } }
 function estimativaChegada(s, tecnico, dataStr){
   if(!s || !tecnico || !dataStr || !Array.isArray(services)) return '';
@@ -7467,7 +7540,8 @@ function buildMiniCardElement(s, opt){
   // que ainda não começou ou não tem endereço cadastrado.
   const metaItems = [];
   { const est = (opt && opt.tecnico && (s.status === 'aguardando' || s.status === 'atribuido')) ? estimativaChegada(s, opt.tecnico, opt.data || s.date) : '';   // Fase 51
-    if(est) metaItems.push(`<span class="mini-meta-item mini-est" title="Estimativa de chegada (a mesma da mensagem)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Chegada prevista ${escapeHtml(est)}</span>`); }
+    { const c = hc79Valor(s); if(c && s.status !== 'concluido') metaItems.push(`<span class="mini-meta-item hc79" title="Horário combinado com o cliente">🤝 Combinado ${escapeHtml(chegadaRotulo(c))}</span>`); }   // Fase 79
+    if(est && est !== hc79Valor(s)) metaItems.push(`<span class="mini-meta-item mini-est" title="Estimativa de chegada (a mesma da mensagem)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Chegada prevista ${escapeHtml(est)}</span>`); }
   if(s.checkIn){
     metaItems.push(`<span class="mini-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${escapeHtml(s.checkIn)}${s.checkOut ? '–' + escapeHtml(s.checkOut) : ''}</span>`);
   }
@@ -7849,6 +7923,7 @@ function renderDayPanel(){
           ${seloManutHtml(s)}<div class="service-client">${escapeHtml(s.client)}</div>
           <div class="service-desc">${escapeHtml(s.description)}</div>
           ${s.address ? `<div class="service-addr">${escapeHtml(s.address)}</div>` : ''}
+          ${hc79SvcHtml(s)}
         </div>
         <div class="status-tag ${s.status}">${statusLabelOf(s.status)}</div>
       </div>
@@ -14071,8 +14146,10 @@ function mensagemEquipeMarcelo(){
       const tipo = tipoOficinaDaAtividade(s), desc = descricaoEmOficina(s);
       let l = `${NUM_EMOJI[i] || (i + 1) + '.'} *${s.client}*${s.isRetorno ? ' ↩️ _retorno_' : ''}\n`;
       if(desc) l += `      ${tipo === 'quadro' ? '⚡' : tipo ? '🔧' : '📝'} ${desc}\n`;
-      const hora = String(s.chegadaPrevista || '').trim() || (windows && windows[i]) || '';   // Fase 52: a mudada no envio, senão o padrão
-      if(hora) l += tipo ? `      🛠️ Início estimado da ${tipo === 'quadro' ? 'montagem' : 'manutenção'}: *${hora}*\n` : `      🕒 Chegada estimada: *${hora}*\n`;
+      const hc = hc79Valor(s);   // Fase 79: horário combinado com o cliente
+      const hora = String(s.chegadaPrevista || '').trim() || hc || (windows && windows[i]) || '';   // Fase 52: a mudada no envio, senão o padrão
+      if(hc && !tipo) l += `      🤝 Combinado com o cliente: *${chegadaRotulo(hc)}*\n`;
+      if(hora && !(hc && !tipo && hora === hc)) l += tipo ? `      🛠️ Início estimado da ${tipo === 'quadro' ? 'montagem' : 'manutenção'}: *${hora}*\n` : `      🕒 Chegada estimada: *${hora}*\n`;
       if(s.pairId){ const partner = services.find(x => x.pairId === s.pairId && x.id !== s.id); if(partner) l += `      👥 Dupla com ${partner.technician}\n`; }
       else if(isMultiTechRecord(s)){ const others = s.technicians.filter(nm => nm !== t.name); if(others.length) l += `      👥 Dupla com ${others.join(', ')}\n`; }
       msg += l;
@@ -14169,6 +14246,7 @@ function buildAgendaMessage(t){
       bloco.push(`${i + 1}. 👤 *Cliente:* ${s.client}`);
       if(s.description) bloco.push(`🛠️ *Serviço:* ${s.description}`);
       if(s.obraRotulo) bloco.push(`🏗️ *Obra:* ${s.obraRotulo}`);   // Fase 50: pedidos da obra
+      if(hc79Valor(s)) bloco.push(`🤝 *Horário combinado com o cliente:* ${chegadaRotulo(hc79Valor(s))}`);   // Fase 79
       historicoVisitasTexto(s).forEach(l => bloco.push(l));   // Fase 50: histórico das visitas do retorno
       let dupla = '';
       if(s.pairId){
@@ -14237,12 +14315,12 @@ function openAddressConfirm(t){
   } else {
     body.innerHTML = tasks.map((s, i) => {
       const addr = s.address || findClientAddress(s.client) || '';
-      const pad = janelaDeChegada(tasks.length, i);   // Fase 52: padrão da posição; a da atividade, se já foi mudada
+      const pad = hc79Valor(s) || janelaDeChegada(tasks.length, i);   // Fase 52: padrão da posição; a da atividade, se já foi mudada (Fase 79: o combinado com o cliente no lugar do padrão)
       return `
         <div class="addr-conf-item">
           <div class="addr-conf-cli">${i + 1}. ${escapeHtml(s.client)}</div>
           <div class="field"><label>Endereço</label><input type="text" data-addrconfirm="${s.id}" value="${escapeHtml(addr)}" placeholder="Endereço (opcional)"></div>
-          <div class="field"><label>Chegada prevista</label><div class="addr-conf-cheg">${chegadaEscolhaHtml(s.id, chegadaDaTarefa(s, tasks.length, i), pad)}</div></div>
+          <div class="field"><label>Chegada prevista</label><div class="addr-conf-cheg">${chegadaEscolhaHtml(s.id, chegadaDaTarefa(s, tasks.length, i), pad, hc79Valor(s) ? 'combinado' : '')}</div></div>
         </div>
       `;
     }).join('');
@@ -14420,7 +14498,7 @@ function atividadesSemTecnico(dia){
 function cartaoSemTecnicoHtml(dia){
   const { doDia } = atividadesSemTecnico(dia);   // Fase 61: "Sem dia marcado" saiu do quadro
   const item = (at, comQuem) => { const q = comQuem ? tecnicosDaDupla(at).filter(Boolean) : [];   // (selo de manutenção igual aos cartões dos técnicos)
-    return `<div class="tecnico-task status-${at.status}" data-id="${at.id}"><div class="tecnico-task-drag" title="Arraste para um técnico">⋮⋮</div><div class="tecnico-task-body">${seloManutHtml(at)}<div class="tecnico-task-client">${escapeHtml(at.client)}</div>${at.description ? `<div class="tecnico-task-desc">${escapeHtml(at.description)}</div>` : ''}${q.length ? `<div class="tec60-quem">👤 ${escapeHtml(q.join(' e '))}</div>` : ''}</div></div>`; };
+    return `<div class="tecnico-task status-${at.status}" data-id="${at.id}"><div class="tecnico-task-drag" title="Arraste para um técnico">⋮⋮</div><div class="tecnico-task-body">${seloManutHtml(at)}<div class="tecnico-task-client">${escapeHtml(at.client)}</div>${at.description ? `<div class="tecnico-task-desc">${escapeHtml(at.description)}</div>` : ''}${hc79Valor(at) ? `<div class="tecnico-task-est hc79-tem">🤝 Combinado com o cliente ${escapeHtml(chegadaRotulo(hc79Valor(at)))}</div>` : ''}${q.length ? `<div class="tec60-quem">👤 ${escapeHtml(q.join(' e '))}</div>` : ''}</div></div>`; };
   return `<div class="tecnico-card-head"><div class="tecnico-card-name">Sem técnico</div><div class="tecnico-card-count mono">${doDia.length}</div></div>
     <div class="tec60-dica">Atividades deste dia sem técnico. Arraste para um técnico; para tirar o técnico, arraste de volta para cá.</div>
     <div class="tecnico-tasklist" data-tech="" data-semtec="dia">${doDia.length ? doDia.map(s => item(s, false)).join('') : '<div class="tecnico-empty">Nenhuma atividade sem técnico.</div>'}</div>`;
@@ -14452,6 +14530,7 @@ function renderTecnicosAmanha(){
       tasksHtml = `<div class="tecnico-tasklist" data-tech="${escapeHtml(t.name)}"><div class="tecnico-empty">Nenhum serviço agendado.</div></div>`;   // Fase 59: recebe atividade arrastada
     } else {
       tasksHtml = `<div class="tecnico-tasklist" data-tech="${escapeHtml(t.name)}">`;
+      const fora79 = hc79Fora(tasks);   // Fase 79
       tasks.forEach((s, i) => {
         tasksHtml += `
           <div class="tecnico-task status-${s.status}" data-id="${s.id}">
@@ -14460,7 +14539,7 @@ function renderTecnicosAmanha(){
             <div class="tecnico-task-body">
               ${seloManutHtml(s)}<div class="tecnico-task-client">${escapeHtml(s.client)}</div>
               ${s.description ? `<div class="tecnico-task-desc">${escapeHtml(s.description)}</div>` : ''}
-              <div class="tecnico-task-est">${chegadaDaTarefa(s, tasks.length, i) ? '🕒 Chegada prevista ' + escapeHtml(chegadaDaTarefa(s, tasks.length, i)) : ''}</div>
+              <div class="tecnico-task-est${hc79Valor(s) ? ' hc79-tem' : ''}">${hc79EstHtml(s, tasks.length, i, fora79)}</div>
             </div>
           </div>
         `;
@@ -14524,7 +14603,7 @@ function renderTecnicosAmanha(){
               if(svc) svc.order = idx;
               const idxEl = child.querySelector('.tecnico-task-index');
               if(idxEl) idxEl.textContent = (idx + 1) + '.';
-              const estEl = child.querySelector('.tecnico-task-est'); if(estEl){ const j = chegadaDaTarefa(svc, list.children.length, idx); estEl.textContent = j ? '🕒 Chegada prevista ' + j : ''; }   // Fase 51
+              const estEl = child.querySelector('.tecnico-task-est'); if(estEl){ const fora79 = hc79Fora(Array.from(list.children).map(c => services.find(x => x.id === Number(c.dataset.id))).filter(Boolean)); estEl.innerHTML = hc79EstHtml(svc, list.children.length, idx, fora79); }   // Fase 51 (Fase 79: combinado + aviso de sequência)
             });
             saveServices(); try{ renderDayBoxes(); }catch(e){}   // Fase 51: Hoje/Amanhã acompanham a nova ordem
           }
@@ -15720,6 +15799,8 @@ function openModal(prefillDate, opts){
   document.getElementById('f-client').value = '';
   document.getElementById('f-desc').value = '';
   document.getElementById('f-addr').value = '';
+  document.getElementById('f-hc79-field').style.display = (modalLembrete || currentRole === 'tech') ? 'none' : '';   // Fase 79
+  hc79Preencher('f-hc79ini', 'f-hc79fim', '');
   newInstr = { text: '', photos: [], audios: [] };
   renderNewInstructionEditor();
   overlay.classList.add('open');
@@ -15781,6 +15862,7 @@ document.getElementById('submitAddBtn').addEventListener('click', (e) => {
       technician: null,
       status: 'aguardando'
     };
+    { const hc = (!modalLembrete && currentRole !== 'tech') ? hc79Ler('f-hc79ini', 'f-hc79fim') : ''; if(hc) newService.horaCombinada = hc; }   // Fase 79
     if(modalLembrete){ newService.lembrete = true; newService.lembreteEm = new Date().toISOString(); newService.lembretePor = (typeof currentActingName === 'function' && currentActingName()) || null; }
     if(currentRole === 'tech'){ if(!modalLembrete || !currentTechName) return; newService.technician = currentTechName; }   // Fase 38: lembrete do técnico nasce com o nome dele (regras: técnico só cria atividade dele)
     if(window.OBR_API) OBR_API.vincularAtividade(newService);     // atividade criada a partir de Obras e Pedidos leva o vínculo com a obra
@@ -17928,6 +18010,7 @@ function renderTechView(){
           ${seloManutHtml(s)}<div class="service-client">${i + 1}. ${escapeHtml(s.client)}</div>
           ${s.description ? `<div class="service-desc">${escapeHtml(s.description)}</div>` : ''}
           ${s.address ? `<div class="service-addr">${escapeHtml(s.address)}</div>` : ''}
+          ${hc79SvcHtml(s)}
           ${duplaLabelHtml}
         </div>
         <div class="status-tag ${s.status}">${statusLabelOf(s.status)}</div>
