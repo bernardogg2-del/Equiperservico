@@ -19274,6 +19274,40 @@ function instructionAttachmentFiles(svc){
   ins.audios.forEach((a, i) => { const f = dataUrlToFile(a, `orientacao-${slug}-audio${i + 1}`); if(f) files.push(f); });
   return files;
 }
+// Fase 80: desde a mídia no Storage os anexos são URLs (dataUrlToFile só lê "data:"): baixa cada um e monta o File.
+const instr80Cache = {}; // id da atividade -> { chave, promessa, files, erro }
+function instr80Chave(svc){ const ins = getInstructions(svc); return JSON.stringify([ins.photos, ins.audios]); }
+function instr80MimePelaUrl(url, padrao){
+  let nome = ''; try{ nome = decodeURIComponent(new URL(url).pathname.split('/o/')[1] || ''); }catch(e){}
+  const ext = (/\.([a-z0-9]+)$/i.exec(nome) || [])[1];
+  return ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', webm: 'audio/webm', m4a: 'audio/mp4', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav' })[(ext || '').toLowerCase()] || padrao;
+}
+async function instr80Arquivo(item, baseName, padraoMime){
+  if(ehMidiaBase64(item)) return dataUrlToFile(item, baseName);
+  if(!ehMidiaStorage(item)) return null;
+  const blob = await baixarMidiaStorage(item);
+  const mime = (blob.type && blob.type !== 'application/octet-stream') ? blob.type.split(';')[0] : instr80MimePelaUrl(item, padraoMime);
+  return new File([blob], baseName + '.' + extensaoDoMime(mime), { type: mime });
+}
+async function instr80Arquivos(svc){
+  const ins = getInstructions(svc);
+  const slug = (svc.client || 'atividade').toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const tarefas = [];
+  ins.photos.forEach((p, i) => tarefas.push(instr80Arquivo(p, `orientacao-${slug}-foto${i + 1}`, 'image/jpeg')));
+  ins.audios.forEach((a, i) => tarefas.push(instr80Arquivo(a, `orientacao-${slug}-audio${i + 1}`, 'audio/webm')));
+  return (await Promise.all(tarefas)).filter(Boolean);
+}
+// Prepara (uma vez por lista de anexos) e guarda: o toque seguinte já encontra os arquivos prontos.
+function instr80Preparar(svc){
+  const k = String(svc.id);
+  const chave = instr80Chave(svc);
+  const c = instr80Cache[k];
+  if(c && c.chave === chave && !c.erro) return c;
+  const novo = { chave, files: null, erro: null };
+  novo.promessa = instr80Arquivos(svc).then(f => { novo.files = f; return f; }, e => { novo.erro = e || new Error('falha'); console.warn('Anexos das orientações: não baixou do Storage:', e && e.message); return []; });
+  instr80Cache[k] = novo;
+  return novo;
+}
 function canShareFiles(files){
   return !!(files.length && navigator.share && navigator.canShare && navigator.canShare({ files }));
 }
@@ -19287,8 +19321,10 @@ async function shareInstructionAttachments(svcId){
   // M3: a mídia completa só é baixada aqui, quando o gestor pede para enviar os anexos (uma vez por sessão, em cache depois).
   let baixouAgora = false;
   if(svc.mediaExternal && !serviceMediaIsLoaded(svc)){ baixouAgora = true; await loadServiceMedia(svc.id, 'anexos'); }
-  const files = instructionAttachmentFiles(svc);
-  if(!files.length) return 'none';
+  const prep = instr80Preparar(svc); // Fase 80: URLs do Storage viram arquivos (preparados em segundo plano ao abrir a barra)
+  if(!prep.files){ baixouAgora = true; await prep.promessa; }
+  const files = prep.files || [];
+  if(!files.length) return hasInstructionAttachments(svc) ? 'falhou' : 'none';
   // O navegador só aceita navigator.share logo após o toque. Se o download demorou e o "toque" expirou, pede um segundo
   // toque (o arquivo já estará em cache, então o segundo toque é instantâneo) em vez de cair no download automático.
   if(baixouAgora && navigator.userActivation && navigator.userActivation.isActive === false && canShareFiles(files)) return 'retry';
@@ -19323,6 +19359,7 @@ function offerInstructionAttachments(techName){
   if(!bar || !list) return;
   const withMedia = agendaTasksForTech(techName).filter(hasInstructionAttachments);
   if(!withMedia.length){ bar.classList.remove('show'); return; }
+  withMedia.forEach(s => { (async () => { try{ if(s.mediaExternal && !serviceMediaIsLoaded(s)) await loadServiceMedia(s.id, 'anexos'); instr80Preparar(s); }catch(e){} })(); }); // Fase 80
   // M3: o suporte a compartilhar arquivos é testado com arquivos "de mentira" do mesmo tipo (nada baixado ainda).
   const amostra = [new File([''], 'a.jpg', { type: 'image/jpeg' })];
   if(withMedia.some(s => instrMediaCounts(s).audios > 0)) amostra.push(new File([''], 'a.webm', { type: 'audio/webm' }));
@@ -19343,6 +19380,7 @@ function offerInstructionAttachments(techName){
       const r = await shareInstructionAttachments(Number(btn.dataset.instrshare));
       btn.disabled = false;
       if(r === 'retry'){ btn.textContent = 'Anexos prontos — toque de novo para enviar: ' + btn.textContent.replace(/^[^:]*:\s*/, ''); return; }
+      if(r === 'falhou' || r === 'none'){ alert('Não foi possível baixar os anexos desta orientação. Confira a internet e toque de novo.'); return; } // Fase 80
       if(r === 'shared' || r === 'downloaded') btn.classList.add('done');
     });
   });
