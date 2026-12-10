@@ -2555,6 +2555,22 @@
   .obr-pc-d{ font-size:10.5px; color:#5A3D96; font-weight:700; margin-top:2px; }
  .obr-obs-prev b{ color:#5A3D96; }
   .obr-tab-rolar{ overflow-x:auto; }
+  /* Fase 82: janela do contrato de manutenção aproveita a tela, sem rolagem para o lado */
+  .obr-modal.cm82{ width:96vw; max-width:1280px !important; }
+  .obr-modal.cm82 .obr-tab{ table-layout:fixed; }
+  .obr-modal.cm82 .obr-tab select, .obr-modal.cm82 .obr-tab input[type="text"]{ width:100%; min-width:0 !important; max-width:100%; box-sizing:border-box; }
+  .obr-modal.cm82 .obr-tab td{ overflow-wrap:anywhere; }
+  .obr-modal.cm82 .obr-tab td.obr-d input{ width:100% !important; max-width:72px; }
+  @media (max-width:700px){
+    .obr-modal.cm82 .obr-tab{ display:block; overflow:visible; table-layout:auto; }
+    .obr-modal.cm82 .obr-tab colgroup, .obr-modal.cm82 .obr-tab thead{ display:none; }
+    .obr-modal.cm82 .obr-tab tbody{ display:block; }
+    .obr-modal.cm82 .obr-tab tr{ display:grid; grid-template-columns:1fr auto auto; gap:6px 8px; align-items:center; padding:8px 0; border-bottom:1px dashed var(--line); }
+    .obr-modal.cm82 .obr-tab td{ display:block; padding:0; border:none; }
+    .obr-modal.cm82 .obr-tab td:nth-child(1), .obr-modal.cm82 .obr-tab td:nth-child(2), .obr-modal.cm82 .obr-tab td:nth-child(3){ grid-column:1 / -1; }
+    .obr-modal.cm82 .obr-tab td:nth-child(4){ grid-column:1; }
+    .obr-modal.cm82 .obr-tab td:nth-child(4) input{ max-width:90px; }
+  }
  .obr-data-bol{ width:auto; min-width:140px; padding:6px 8px; font-size:13px; }
   /* ===== cartões de pagamento (lista do dia) ===== */
   .pgc-ev{ background:var(--panel); border:1px solid var(--line); border-left:5px solid #5A3D96; border-radius:10px; padding:9px 12px; margin-bottom:6px; cursor:pointer; box-shadow:var(--shadow-sm); }
@@ -30527,6 +30543,13 @@ function cmEscolherEquipamentos(aoAdicionar){
   const f = ov.querySelector('[data-eq-qtd]'); if(f) try{ f.focus(); }catch(e){}
   return { ov, linhas: () => linhas, render };
 }
+// Fase 82: guarda a rolagem (vertical e lateral) da janela e da tabela antes de redesenhar e devolve logo depois
+function cm82Rolagem(ov){
+  const m0 = ov.querySelector('.modal'); const t0 = ov.querySelector('.obr-tab');
+  const y = m0 ? m0.scrollTop : 0, x = m0 ? m0.scrollLeft : 0, tx = t0 ? t0.scrollLeft : 0;
+  if(!y && !x && !tx) return;
+  Promise.resolve().then(() => { const m1 = ov.querySelector('.modal'); if(m1){ m1.scrollTop = y; m1.scrollLeft = x; } const t1 = ov.querySelector('.obr-tab'); if(t1) t1.scrollLeft = tx; });
+}
 async function abrirContratoManut(rids, opts){
   await carregarInstTodos(); await cmCarregarCfg(); await garantirAvulsos();
   const regs = rids.map(id => porId(id) || storeCm.items.find(r => r.id === id)).filter(Boolean); if(!regs.length) return;
@@ -30541,8 +30564,8 @@ async function abrirContratoManut(rids, opts){
   const opcoes = (sel) => cmCats().map(c => `<option value="${c[0]}" ${c[0] === sel ? 'selected' : ''}>${esc(c[1])}${c[2] ? ' · ' + brl(cmValorUnit(c[0])) + '/ano' : ''}</option>`).join('');
   const render = () => {
     const t = cmCalcular(d);
-    const _m0 = ov.querySelector('.modal'); const _y0 = _m0 ? _m0.scrollTop : 0; if(_y0) Promise.resolve().then(() => { const _m1 = ov.querySelector('.modal'); if(_m1) _m1.scrollTop = _y0; });   /* Fase 25: redesenhar não volta a janela para o topo */
-    ov.innerHTML = `<div class="modal obr-modal" style="max-width:820px; max-height:92vh; overflow-y:auto;"><h3 style="margin:0 0 4px;">Contrato de manutenção preventiva</h3>
+    cm82Rolagem(ov);   /* Fase 25 + 82: redesenhar não mexe na rolagem da janela (nem para cima, nem para o lado) */
+    ov.innerHTML = `<div class="modal obr-modal cm82" style="max-height:92vh; overflow-y:auto;"><h3 style="margin:0 0 4px;">Contrato de manutenção preventiva</h3>
       <p class="prv-hint" style="margin:0 0 10px;"><b>${esc(d.cliente)}</b>${d.endereco ? ' · ' + esc(d.endereco) : ''}${salvo ? ` · <span class="prv-chip ${salvo.status === 'enviado' ? 'green' : CM_RESOLVIDO[salvo.status] ? 'gray' : 'amber'}">${salvo.status === 'enviado' ? 'enviado em ' + esc(fmtData(String(salvo.enviadoEm || '').slice(0, 10))) + (salvo.enviadoPor ? ' por ' + esc(salvo.enviadoPor) : '') : CM_RESOLVIDO[salvo.status] ? CM_RESOLVIDO[salvo.status] + (salvo.enviadoEm ? ' · ' + esc(fmtData(String(salvo.enviadoEm).slice(0, 10))) : '') + (salvo.enviadoPor ? ' por ' + esc(salvo.enviadoPor) : '') : 'PDF gerado, ainda não enviado'}</span>` : ''}</p>
       <div class="obr-grid2">
         <div class="field obr-meio"><label>Data do contrato</label><input type="date" data-cm="emitidoEm" value="${esc(d.emitidoEm)}"></div>
@@ -30553,7 +30576,7 @@ async function abrirContratoManut(rids, opts){
         <div class="field obr-meio"><label>Telefone / WhatsApp</label><input type="text" data-cm="fone" value="${esc(d.fone || '')}"></div>
       </div>
       <div class="obr-sec-t" style="margin-top:6px;">Equipamentos da obra <span class="obr-sec-n">${d.itens.length}</span><span style="margin-left:auto; display:flex; gap:6px;"><button type="button" class="btn-ghost oe-mini" data-cm-act="textos">✎ Textos do contrato</button><button type="button" class="btn-ghost oe-mini" data-cm-act="config">⚙ Tabela de preços e vínculos</button></span></div>
-      <table class="obr-tab"><thead><tr><th>Equipamento</th><th>Categoria (preço)</th><th>Observação</th><th class="obr-d">Qtd</th><th class="obr-d">R$/ano</th><th></th></tr></thead><tbody>
+      <table class="obr-tab"><colgroup><col style="width:22%"><col style="width:40%"><col style="width:18%"><col style="width:76px"><col style="width:112px"><col style="width:44px"></colgroup><thead><tr><th>Equipamento</th><th>Categoria (preço)</th><th>Observação</th><th class="obr-d">Qtd</th><th class="obr-d">R$/ano</th><th></th></tr></thead><tbody>
       ${d.itens.map((i, ix) => `<tr><td>${esc(i.nome)}${i.sistema ? `<div class="prv-hint" style="margin:0;">${esc(i.sistema)}${i.pedido ? ' · pedido ' + esc(i.pedido) : ''}</div>` : ''}</td><td><select data-cm-cat="${ix}">${opcoes(i.cat)}</select></td><td><input type="text" data-cm-obs="${ix}" value="${esc(i.obs || '')}" placeholder="ex.: piscina, casa 2" maxlength="80" style="min-width:120px;"></td><td class="obr-d"><input type="number" min="0" step="1" data-cm-qtd="${ix}" value="${esc(i.qtd)}" style="width:64px; text-align:right;"></td><td class="obr-d mono">${esc(brl(cmValorUnit(i.cat) * (Number(i.qtd) || 0)))}</td><td class="obr-acoes"><button type="button" class="obr-ic" data-cm-rm="${ix}" title="Tirar do contrato">✕</button></td></tr>`).join('')}
       </tbody></table>
       <div class="prv-linha" style="margin:6px 0 10px;"><button type="button" class="btn-ghost oe-mini" data-cm-add>+ Adicionar equipamento</button></div>
