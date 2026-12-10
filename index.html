@@ -719,6 +719,11 @@
   :root[data-theme="dark"] .selo-manut{ background:rgba(167,139,250,0.16); color:#C4B5FD; border-color:rgba(167,139,250,0.45); }
   .selo-manut-valor{ display:inline-block; margin-left:6px; font-size:11px; font-weight:600; color:#5B3AA8; white-space:nowrap; }   /* Fase 32 */
   .selo-manut-valor b{ font-weight:800; }
+  /* Fase 81: cliente em cortesia pós-obra */
+  .selo-manut.selo-cort81{ background:rgba(13,148,136,0.10); color:#0F766E; border-color:rgba(13,148,136,0.40); }
+  .selo-manut.selo-cort81-fim{ background:rgba(100,116,139,0.10); color:#475569; border-color:rgba(100,116,139,0.35); }
+  :root[data-theme="dark"] .selo-manut.selo-cort81{ background:rgba(45,212,191,0.14); color:#5EEAD4; border-color:rgba(45,212,191,0.45); }
+  :root[data-theme="dark"] .selo-manut.selo-cort81-fim{ background:rgba(148,163,184,0.14); color:#CBD5E1; border-color:rgba(148,163,184,0.40); }
   :root[data-theme="dark"] .selo-manut-valor{ color:#C4B5FD; }
   .service-desc{ font-size: 13px; color: var(--text-dim); margin-top:4px; line-height:1.5; }
   .service-addr{ font-size: 12px; color: var(--text-dim); margin-top:6px; font-family: var(--mono); }
@@ -4681,7 +4686,7 @@
 <div class="overlay" id="overlay">
   <div class="modal">
     <h3 id="addModalTitle">Agendar serviço</h3>
-    <p class="sub" id="addModalSub">Só o dia, cliente e o que precisa ser feito. O técnico é definido depois, no fim do dia.</p>
+    <p class="sub" id="addModalSub">Só o dia, cliente e o que precisa ser feito. O técnico pode ser escolhido agora ou depois.</p>
     <form id="addForm">
       <div class="field" id="f-date-field">
         <label for="f-date">Data</label>
@@ -4699,6 +4704,11 @@
       <div class="field">
         <label for="f-addr">Endereço (opcional)</label>
         <input type="text" id="f-addr" placeholder="Rua, número, bairro">
+      </div>
+      <div class="field" id="f-tec81-field">
+        <label for="f-tec81">Técnico (opcional)</label>
+        <div class="hc79-linha"><select id="f-tec81"></select><select id="f-tec81b" style="display:none;"></select></div>
+        <div class="hc79-dica">Pode deixar sem técnico e escolher depois, como antes. O segundo campo forma uma dupla.</div>
       </div>
       <div class="field" id="f-hc79-field">
         <label for="f-hc79ini">Horário combinado com o cliente (opcional)</label>
@@ -15223,7 +15233,17 @@ async function ligarContatoCliente(nome, contato, fone, origem){
 // Fase 27: selo "Cliente de manutenção" — cliente no controle de visitas, ou atividade ligada a um contrato de manutenção
 function ehClienteManutencao(s){ if(!s) return false; if(s.maintenanceContractId != null && s.maintenanceContractId !== '') return true;
   const k = chaveClienteLigada(s.client); return !!k && Array.isArray(maintenanceContracts) && maintenanceContracts.some(c => c && c.client && chaveClienteLigada(c.client) === k); }
-function seloManutHtml(s, comValor){ return (ehClienteManutencao(s) ? '<div class="selo-manut-linha"><span class="selo-manut" title="Cliente com contrato de manutenção preventiva (está no controle de visitas)">🔧 Cliente de manutenção</span>' + (comValor ? valorManutHtml(s) : '') + '</div>' : '') + seloObraHtml(s); }
+function seloManutHtml(s, comValor){ if(ehClienteManutencao(s)){ const c81 = cort81Contrato(s); if(c81 && emCortesia(c81)) return cort81Selo(c81) + seloObraHtml(s); }   // Fase 81
+  return (ehClienteManutencao(s) ? '<div class="selo-manut-linha"><span class="selo-manut" title="Cliente com contrato de manutenção preventiva (está no controle de visitas)">🔧 Cliente de manutenção</span>' + (comValor ? valorManutHtml(s) : '') + '</div>' : '') + seloObraHtml(s); }
+// Fase 81: cliente em cortesia pós-obra tem selo próprio (o contrato vem pela atividade ou pelo nome, como em ehClienteManutencao)
+function cort81Contrato(s){ if(!s || !Array.isArray(maintenanceContracts)) return null; const mcs = maintenanceContracts;
+  if(s.maintenanceContractId != null && s.maintenanceContractId !== ''){ const c = mcs.find(x => x && String(x.id) === String(s.maintenanceContractId)); if(c) return c; }
+  const k = chaveClienteLigada(s.client); if(!k) return null; return mcs.find(x => x && x.client && chaveClienteLigada(x.client) === k && emCortesia(x)) || mcs.find(x => x && x.client && chaveClienteLigada(x.client) === k) || null; }
+function cort81Data(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+function cort81Selo(c){ const co = c.cortesia || {};
+  if(co.decisao === 'nao_aprovado') return '<div class="selo-manut-linha"><span class="selo-manut selo-cort81-fim" title="A cortesia pós-obra terminou e o cliente não aprovou o contrato de manutenção">🎁 Cortesia encerrada · não aprovou o contrato</span></div>';
+  const fim = co.inicio ? cort81Data(addMonths(co.inicio, Number(co.meses) || 6)) : '';
+  return '<div class="selo-manut-linha"><span class="selo-manut selo-cort81" title="Manutenção preventiva de cortesia pós-obra (Manutenções › Pós-obra); ainda sem contrato">🎁 Cortesia pós-obra' + (fim ? ' · até ' + fim : '') + '</span></div>'; }
 // Fase 50: atividade ligada a Obras e Pedidos mostra os pedidos num selo (o "O que precisa ser feito" fica livre para a visita)
 function seloObraHtml(s){ if(!s || !(s.obraRegistroId || s.obraRotulo)) return ''; return '<div class="selo-manut-linha"><span class="selo-obra" title="Atividade ligada à obra (Obras e Pedidos)">🏗 Obra' + (s.obraRotulo ? ' · ' + escapeHtml(s.obraRotulo) : '') + '</span></div>'; }
 // Fase 32: valor da preventiva (plano do Financeiro) ao lado do selo, no Cadastros e OS. Meses = intervalo entre visitas do controle de visitas (padrão 3).
@@ -15792,7 +15812,7 @@ function openModal(prefillDate, opts){
   document.getElementById('f-date').value = modalLembrete ? '' : pendingDate;
   document.getElementById('f-date-field').style.display = modalLembrete ? 'none' : '';
   document.getElementById('addModalTitle').textContent = modalLembrete ? 'Lembrete de serviço' : 'Agendar serviço';
-  document.getElementById('addModalSub').textContent = modalLembrete ? 'Anote o cliente e o que precisa ser feito, sem data. O lembrete fica em "Atividades não concluídas" até você agendar o dia.' : 'Só o dia, cliente e o que precisa ser feito. O técnico é definido depois, no fim do dia.';
+  document.getElementById('addModalSub').textContent = modalLembrete ? 'Anote o cliente e o que precisa ser feito, sem data. O lembrete fica em "Atividades não concluídas" até você agendar o dia.' : 'Só o dia, cliente e o que precisa ser feito. O técnico pode ser escolhido agora ou depois.';
   document.getElementById('submitAddBtn').textContent = modalLembrete ? 'Anotar lembrete' : 'Agendar';
   if(currentRole === 'tech'){ document.getElementById('addModalSub').textContent = 'Anote o cliente e o que precisa ser feito. O lembrete vai para o Gestor marcar o dia.'; document.getElementById('submitAddBtn').textContent = 'Enviar lembrete'; }   // Fase 38
   document.getElementById('instrEditorNew').style.display = currentRole === 'tech' ? 'none' : '';
@@ -15801,11 +15821,41 @@ function openModal(prefillDate, opts){
   document.getElementById('f-addr').value = '';
   document.getElementById('f-hc79-field').style.display = (modalLembrete || currentRole === 'tech') ? 'none' : '';   // Fase 79
   hc79Preencher('f-hc79ini', 'f-hc79fim', '');
+  tec81Preencher();   // Fase 81
   newInstr = { text: '', photos: [], audios: [] };
   renderNewInstructionEditor();
   overlay.classList.add('open');
   setTimeout(() => document.getElementById('f-client').focus(), 50);
 }
+// Fase 81: técnico (ou dupla) já no "Agendar serviço"
+function tec81Preencher(){
+  const campo = document.getElementById('f-tec81-field'), a = document.getElementById('f-tec81'), b = document.getElementById('f-tec81b'); if(!campo || !a || !b) return;
+  const mostrar = !modalLembrete && currentRole !== 'tech'; campo.style.display = mostrar ? '' : 'none';
+  const nomes = (typeof tecnicosAtuaisOrdenados === 'function') ? tecnicosAtuaisOrdenados() : (Array.isArray(TECHS) ? TECHS.map(t => t.name) : []);
+  const op = (v, t) => '<option value="' + escapeHtml(v).replace(/"/g, '&quot;') + '">' + escapeHtml(t) + '</option>';
+  a.innerHTML = op('', 'Sem técnico (definir depois)') + nomes.map(nm => op(nm, nm)).join(''); a.value = '';
+  tec81Dupla();
+}
+function tec81Dupla(){
+  const a = document.getElementById('f-tec81'), b = document.getElementById('f-tec81b'); if(!a || !b) return;
+  const t1 = a.value; const ant = b.value;
+  if(!t1){ b.innerHTML = ''; b.value = ''; b.style.display = 'none'; return; }
+  const nomes = Array.from(a.options).map(o => o.value).filter(v => v && v !== t1);
+  b.innerHTML = '<option value="">Sem dupla</option>' + nomes.map(nm => '<option value="' + escapeHtml(nm).replace(/"/g, '&quot;') + '">Dupla com ' + escapeHtml(nm) + '</option>').join('');
+  b.value = nomes.indexOf(ant) >= 0 ? ant : ''; b.style.display = '';
+}
+function tec81Ler(){
+  const campo = document.getElementById('f-tec81-field'); if(!campo || campo.style.display === 'none') return [];
+  const t1 = (document.getElementById('f-tec81') || {}).value || ''; const t2 = (document.getElementById('f-tec81b') || {}).value || '';
+  if(!t1) return []; return (t2 && t2 !== t1) ? [t1, t2] : [t1];
+}
+function tec81Aplicar(svc, tecs){
+  if(!svc || !tecs || !tecs.length) return;
+  svc.technician = tecs[0];
+  if(tecs.length > 1) svc.technicians = tecs.slice(0, 2);   // dupla no formato novo (um registro, como o seletor de dupla)
+  if(svc.date) svc.status = 'atribuido';
+}
+document.getElementById('f-tec81').addEventListener('change', tec81Dupla);
 function closeModal(){ overlay.classList.remove('open'); window.__obraAtiv = null; }
 
 document.getElementById('openAddBtn').addEventListener('click', () => openModal());
@@ -15863,6 +15913,7 @@ document.getElementById('submitAddBtn').addEventListener('click', (e) => {
       status: 'aguardando'
     };
     { const hc = (!modalLembrete && currentRole !== 'tech') ? hc79Ler('f-hc79ini', 'f-hc79fim') : ''; if(hc) newService.horaCombinada = hc; }   // Fase 79
+    if(!modalLembrete && currentRole !== 'tech') tec81Aplicar(newService, tec81Ler());   // Fase 81
     if(modalLembrete){ newService.lembrete = true; newService.lembreteEm = new Date().toISOString(); newService.lembretePor = (typeof currentActingName === 'function' && currentActingName()) || null; }
     if(currentRole === 'tech'){ if(!modalLembrete || !currentTechName) return; newService.technician = currentTechName; }   // Fase 38: lembrete do técnico nasce com o nome dele (regras: técnico só cria atividade dele)
     if(window.OBR_API) OBR_API.vincularAtividade(newService);     // atividade criada a partir de Obras e Pedidos leva o vínculo com a obra
